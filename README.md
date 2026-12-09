@@ -13,5 +13,5 @@
 
 1. Клонируйте репозиторий и перейдите в директорию проекта:
    ```bash
-   git clone [https://github.com/](https://github.com/)<ваш_логин>/skypath-travel-planner.git
+   git clone [https://github.com/](https://github.com/)ErsultanRiko/skypath-travel-planner.git
    cd skypath-travel-planner
