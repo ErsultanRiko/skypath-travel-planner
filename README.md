@@ -18,12 +18,29 @@
 
 2. Создание и активация виртуального окружения
 Windows (PowerShell):
+
 PowerShell
    ```bash
    python -m venv venv
    .\venv\Scripts\Activate.ps1
-Windows (Cmd):
-Cmd
+   ```
+Windows (Командная строка CMD):
    ```bash
-   python -m venv venv
-   venv\Scripts\activat.bat
+python -m venv venv
+venv\Scripts\activate.bat
+```
+
+Linux / macOS:
+
+   ```bash
+   python3 -m venv venv
+   source venv/bin/activate
+   ```
+4. Установка зависимостей
+   ```bash
+   pip install -r requirements.txt
+   ```
+5. Запуск веб-сервера
+   ```bash
+   uvicorn app.main:app --reload
+   ```
