@@ -1,0 +1,914 @@
+{% extends "base.html" %}
+
+{% block title %}Личный кабинет — SkyPath{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 24px; padding-bottom: 64px;">
+  <div id="profile-guest" class="card" style="display:none; padding:42px; text-align:center;">
+    <h3>Вы не авторизованы</h3>
+    <p style="color:var(--text-muted); margin: 10px 0 18px;">Войдите в личный кабинет для управления профилем, просмотра бронирований и обращений в службу поддержки.</p>
+    <a href="/login" class="btn btn-primary">Войти в аккаунт</a>
+  </div>
+
+  <div id="profile-content" style="display:none;">
+    <!-- Хлебные крошки и приветственный заголовок как в макете -->
+    <div class="profile-top-header">
+      <div class="profile-breadcrumb">
+        <a href="/">Главная</a> <span>/</span> <span>Личный кабинет</span>
+      </div>
+      <div class="profile-greeting-row">
+        <div>
+          <h1 class="profile-greeting-title" id="profile-hero-greeting">Личный кабинет</h1>
+          <p class="profile-greeting-sub">Личные данные, контакты, маршруты и обращения в службу поддержки — в одном месте.</p>
+        </div>
+        <span class="profile-role-pill" id="user-role-badge">Профиль путешественника</span>
+      </div>
+    </div>
+
+    <!-- Двухколоночный макет: левая панель навигации профиля + правая рабочая область -->
+    <div class="profile-shell">
+      <!-- ЛЕВЫЙ САЙДБАР -->
+      <aside class="profile-sidebar">
+        <div class="profile-sidebar-user">
+          <div id="sidebar-avatar-slot"></div>
+          <div class="profile-sidebar-name" id="sidebar-fullname">Пользователь</div>
+          <div class="profile-sidebar-email" id="sidebar-email">user@skypath.kz</div>
+        </div>
+
+        <nav class="profile-side-nav" aria-label="Разделы личного кабинета">
+          <button type="button" class="profile-side-link active" id="p-nav-personal" onclick="switchProfileSection('personal', this)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Личные данные</span>
+          </button>
+
+          <button type="button" class="profile-side-link" id="p-nav-overview" onclick="switchProfileSection('overview', this)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Обзор</span>
+          </button>
+
+          <button type="button" class="profile-side-link" id="p-nav-orders" onclick="switchProfileSection('orders', this)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>История туров</span>
+          </button>
+
+          <button type="button" class="profile-side-link" id="p-nav-support" onclick="switchProfileSection('support', this)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span style="flex:1; text-align:left;">Служба поддержки</span>
+            <span id="profile-unread-badge" class="cart-pill" style="display:none;">0</span>
+          </button>
+
+          <button type="button" class="profile-side-link" id="p-nav-favorites" onclick="switchProfileSection('favorites', this)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span>Избранное</span>
+          </button>
+
+          <button type="button" class="profile-side-link" id="p-nav-reviews" onclick="switchProfileSection('reviews', this)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span>Мои отзывы</span>
+          </button>
+        </nav>
+
+        <div class="profile-sidebar-divider"></div>
+
+        <!-- Карточка быстрой связи с поддержкой как в макете -->
+        <div class="profile-help-box">
+          <div style="color: var(--primary); margin-bottom: 8px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div style="font-weight: 700; font-size: 0.92rem; color: var(--ink); margin-bottom: 4px;">Нужен специалист?</div>
+          <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; margin-bottom: 10px;">
+            Поможем с деталями поездки, датами и вашими пожеланиями.
+          </p>
+          <button type="button" class="profile-help-link" onclick="openSupportModal(null)">Написать в поддержку →</button>
+        </div>
+
+        <button type="button" class="profile-logout-link" onclick="logoutUser()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Выйти из профиля</span>
+        </button>
+      </aside>
+
+      <!-- ПРАВАЯ ОБЛАСТЬ КОНТЕНТА -->
+      <div class="profile-main-area">
+        <!-- РАЗДЕЛ 1: ЛИЧНЫЕ ДАННЫЕ (Имя и аватар, Контакты, Дополнительные данные) -->
+        <section id="sec-personal">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+            <h2 style="font-size: 1.45rem; font-weight: 800; color: var(--ink);">Личные данные</h2>
+            <button type="button" class="btn btn-primary btn-sm" id="toggle-edit-profile-btn" onclick="toggleProfileEditMode()">
+              Редактировать данные
+            </button>
+          </div>
+
+          <!-- Режим просмотра профиля -->
+          <div id="profile-view-cards">
+            <!-- Блок 1: Личная информация (Имя и аватар) -->
+            <div class="card" style="margin-bottom: 18px;">
+              <div class="card-body" style="padding: 24px;">
+                <span class="section-eyebrow">Личная информация</span>
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:18px; margin-top:12px;">
+                  <div style="display:flex; align-items:center; gap:18px;">
+                    <div id="main-profile-avatar-slot"></div>
+                    <div>
+                      <div style="font-size: 1.25rem; font-weight: 800; color: var(--ink);" id="view-full-name">—</div>
+                      <div style="font-size: 0.88rem; color: var(--text-muted); margin-top: 2px;" id="view-role-text">Путешественник платформы SkyPath</div>
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
+                      Загрузить аватар
+                      <input type="file" id="avatar-file-input" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="uploadAvatarFile(this)">
+                    </label>
+                    <button type="button" class="btn btn-outline btn-sm" id="remove-avatar-btn" style="display:none;" onclick="removeUserAvatar()">Удалить фото</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Блок 2: Контакты (Почта, телефон, ссылки на мессенджеры и соцсети) -->
+            <div class="card" style="margin-bottom: 18px;">
+              <div class="card-body" style="padding: 24px;">
+                <span class="section-eyebrow">Контакты</span>
+                <div class="profile-info-grid" style="margin-top: 12px;">
+                  <div class="profile-info-item">
+                    <div class="profile-info-label">Электронная почта</div>
+                    <div class="profile-info-val" id="view-email">—</div>
+                  </div>
+                  <div class="profile-info-item">
+                    <div class="profile-info-label">Телефон</div>
+                    <div class="profile-info-val" id="view-phone">Не указан</div>
+                  </div>
+                  <div class="profile-info-item">
+                    <div class="profile-info-label">Мессенджер (Telegram)</div>
+                    <div class="profile-info-val" id="view-telegram">Не указан</div>
+                  </div>
+                  <div class="profile-info-item">
+                    <div class="profile-info-label">Социальная сеть / ссылка</div>
+                    <div class="profile-info-val" id="view-social">Не указана</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Блок 3: Дополнительные данные (Город, сколько уже на платформе) -->
+            <div class="card">
+              <div class="card-body" style="padding: 24px;">
+                <span class="section-eyebrow">Дополнительные данные</span>
+                <div class="profile-info-grid" style="margin-top: 12px;">
+                  <div class="profile-info-item">
+                    <div class="profile-info-label">Город</div>
+                    <div class="profile-info-val" id="view-city">Не указан</div>
+                  </div>
+                  <div class="profile-info-item">
+                    <div class="profile-info-label">На платформе</div>
+                    <div class="profile-info-val" id="view-tenure">—</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Режим редактирования профиля -->
+          <div id="profile-edit-card" class="card" style="display:none;">
+            <div class="card-body" style="padding: 26px;">
+              <h3 style="font-size: 1.15rem; color: var(--ink); margin-bottom: 16px;">Редактирование профиля</h3>
+              <form onsubmit="saveProfileForm(event)">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px;">
+                  <div class="form-group">
+                    <label for="edit-full-name">Имя и фамилия *</label>
+                    <input type="text" id="edit-full-name" required minlength="2" maxlength="120">
+                  </div>
+                  <div class="form-group">
+                    <label for="edit-city">Город</label>
+                    <input type="text" id="edit-city" maxlength="100" placeholder="Например: Астана, Алматы, Кокшетау">
+                  </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px;">
+                  <div class="form-group">
+                    <label for="edit-phone">Контактный телефон</label>
+                    <input type="text" id="edit-phone" maxlength="40" placeholder="+7 (700) 000-00-00">
+                  </div>
+                  <div class="form-group">
+                    <label for="edit-telegram">Мессенджер (Telegram / WhatsApp)</label>
+                    <input type="text" id="edit-telegram" maxlength="120" placeholder="@username или +7 700 000 00 00">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="edit-social">Ссылка на соцсеть или профиль</label>
+                  <input type="text" id="edit-social" maxlength="255" placeholder="https://t.me/username или https://instagram.com/username">
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+                  <button type="button" class="btn btn-outline" onclick="toggleProfileEditMode(false)">Отмена</button>
+                  <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- РАЗДЕЛ 2: ОБЗОР (Ближайшая поездка + краткая сводка аккаунта) -->
+        <section id="sec-overview" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+            <h2 style="font-size: 1.45rem; font-weight: 800; color: var(--ink);">Обзор аккаунта</h2>
+            <span id="overview-booking-code" style="font-size:0.84rem; color:var(--text-muted); font-weight:600;"></span>
+          </div>
+
+          <div id="overview-trip-card" style="margin-bottom: 22px;"></div>
+
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:16px;">
+            <div class="card card-body">
+              <div style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Всего бронирований</div>
+              <div style="font-size:1.65rem; font-weight:800; color:var(--ink); margin-top:4px;" id="ov-stat-orders">0</div>
+            </div>
+            <div class="card card-body">
+              <div style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Избранных туров</div>
+              <div style="font-size:1.65rem; font-weight:800; color:var(--primary); margin-top:4px;" id="ov-stat-favs">0</div>
+            </div>
+            <div class="card card-body">
+              <div style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Оставлено отзывов</div>
+              <div style="font-size:1.65rem; font-weight:800; color:var(--ink); margin-top:4px;" id="ov-stat-reviews">0</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- РАЗДЕЛ 3: ИСТОРИЯ ТУРОВ / БРОНИРОВАНИЙ -->
+        <section id="sec-orders" style="display:none;">
+          <h2 style="font-size: 1.45rem; font-weight: 800; color: var(--ink); margin-bottom: 18px;">История бронирований</h2>
+          <div id="tab-orders"></div>
+        </section>
+
+        <!-- РАЗДЕЛ 4: СЛУЖБА ПОДДЕРЖКИ И СООБЩЕНИЯ -->
+        <section id="sec-support" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+            <div>
+              <h2 style="font-size:1.45rem; font-weight: 800; color:var(--ink);">Служба поддержки и сообщения</h2>
+              <p style="font-size:0.88rem; color:var(--text-muted);">Переписка со специалистами поддержки и уведомления от администрации.</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openSupportModal(null)">Новое обращение</button>
+          </div>
+
+          <div class="support-layout">
+            <div id="user-tickets-list" class="ticket-list-col"></div>
+            <div id="user-ticket-thread" class="card" style="min-height: 360px;">
+              <div class="card-body" style="padding: 36px; text-align: center; color: var(--text-muted);">
+                Выберите диалог из списка слева или создайте новое обращение в службу поддержки.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- РАЗДЕЛ 5: ИЗБРАННОЕ -->
+        <section id="sec-favorites" style="display:none;">
+          <h2 style="font-size: 1.45rem; font-weight: 800; color: var(--ink); margin-bottom: 18px;">Избранные направления</h2>
+          <div id="tab-favorites" class="destinations-grid"></div>
+        </section>
+
+        <!-- РАЗДЕЛ 6: МОИ ОТЗЫВЫ -->
+        <section id="sec-reviews" style="display:none;">
+          <h2 style="font-size: 1.45rem; font-weight: 800; color: var(--ink); margin-bottom: 18px;">Мои отзывы</h2>
+          <div id="tab-reviews"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Модальное окно создания обращения в службу поддержки -->
+<div id="support-modal" class="modal-backdrop">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h2 style="font-size:1.22rem; color:var(--ink);">Обращение в службу поддержки</h2>
+      <button class="btn btn-outline btn-sm" onclick="closeSupportModal()">Закрыть</button>
+    </div>
+
+    <form onsubmit="submitNewSupportTicket(event)">
+      <input type="hidden" id="sup-order-id">
+      <div class="form-group">
+        <label for="sup-subject">Тема обращения *</label>
+        <input type="text" id="sup-subject" required minlength="3" maxlength="200" placeholder="Например: Уточнение времени трансфера или изменение состава группы">
+      </div>
+      <div class="form-group">
+        <label for="sup-message">Текст сообщения *</label>
+        <textarea id="sup-message" class="review-textarea" rows="4" required minlength="3" maxlength="2000" placeholder="Опишите ваш вопрос подробно, чтобы менеджер смог оперативно подготовить ответ..."></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button type="button" class="btn btn-outline" onclick="closeSupportModal()">Отмена</button>
+        <button type="submit" class="btn btn-primary">Отправить обращение</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentProfileUser = null;
+let myOrdersCache = [];
+let myFavoritesCache = [];
+let myTicketsCache = [];
+let activeUserTicketId = null;
+let myReviewsCache = [];
+let editingProfileReviewId = null;
+let editProfileStarRating = 5;
+
+const TICKET_STATUS_LABELS = {
+  open: "Ожидает ответа",
+  answered: "Получен ответ",
+  closed: "Закрыто"
+};
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function formatTenure(createdAtStr) {
+  const created = new Date(createdAtStr);
+  const now = new Date();
+  const diffMs = Math.max(0, now - created);
+  const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  const dateLabel = created.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+
+  let durationLabel = "меньше дня";
+  if (days >= 365) {
+    const years = Math.floor(days / 365);
+    durationLabel = `${years} г. на платформе`;
+  } else if (days >= 30) {
+    const months = Math.floor(days / 30);
+    durationLabel = `${months} мес. на платформе`;
+  } else if (days >= 1) {
+    durationLabel = `${days} дн. на платформе`;
+  } else {
+    durationLabel = "с сегодняшнего дня";
+  }
+  return `С ${dateLabel} (${durationLabel})`;
+}
+
+function switchProfileSection(secName, btnEl) {
+  document.querySelectorAll(".profile-side-link").forEach(b => b.classList.remove("active"));
+  if (btnEl) {
+    btnEl.classList.add("active");
+  } else {
+    const targetBtn = document.getElementById(`p-nav-${secName}`);
+    if (targetBtn) targetBtn.classList.add("active");
+  }
+
+  ["personal", "overview", "orders", "support", "favorites", "reviews"].forEach(id => {
+    const el = document.getElementById(`sec-${id}`);
+    if (el) el.style.display = id === secName ? "block" : "none";
+  });
+}
+
+function renderProfileHeaderAndFields(me) {
+  currentProfileUser = me;
+  const firstName = me.full_name.trim().split(/\s+/)[0] || me.full_name;
+  document.getElementById("profile-hero-greeting").textContent = `${firstName}, здесь начинается ваше путешествие`;
+  document.getElementById("user-role-badge").textContent = me.role === "admin" ? "Администратор системы" : "Профиль путешественника";
+
+  // Sidebar avatar + name + email
+  document.getElementById("sidebar-avatar-slot").innerHTML = renderUserAvatar(me.full_name, me.avatar_url, 64);
+  document.getElementById("sidebar-fullname").textContent = me.full_name;
+  document.getElementById("sidebar-email").textContent = me.email;
+
+  // Main personal data card
+  document.getElementById("main-profile-avatar-slot").innerHTML = renderUserAvatar(me.full_name, me.avatar_url, 72);
+  document.getElementById("view-full-name").textContent = me.full_name;
+  document.getElementById("view-role-text").textContent = me.role === "admin"
+    ? "Администратор платформы SkyPath"
+    : "Зарегистрированный путешественник";
+
+  const removeAvatarBtn = document.getElementById("remove-avatar-btn");
+  if (removeAvatarBtn) {
+    removeAvatarBtn.style.display = me.avatar_url ? "inline-flex" : "none";
+  }
+
+  // Contacts
+  document.getElementById("view-email").textContent = me.email;
+  document.getElementById("view-phone").textContent = me.phone || "Не указан";
+  document.getElementById("view-telegram").textContent = me.telegram || "Не указан";
+
+  const socialEl = document.getElementById("view-social");
+  if (me.social_link) {
+    const href = me.social_link.startsWith("http") ? me.social_link : `https://${me.social_link}`;
+    socialEl.innerHTML = `<a href="${escapeHtml(href)}" target="_blank" style="color:var(--primary); font-weight:600; text-decoration:underline;">${escapeHtml(me.social_link)}</a>`;
+  } else {
+    socialEl.textContent = "Не указана";
+  }
+
+  // Additional info
+  document.getElementById("view-city").textContent = me.city || "Не указан";
+  document.getElementById("view-tenure").textContent = formatTenure(me.created_at);
+
+  // Fill edit form inputs
+  document.getElementById("edit-full-name").value = me.full_name || "";
+  document.getElementById("edit-city").value = me.city || "";
+  document.getElementById("edit-phone").value = me.phone || "";
+  document.getElementById("edit-telegram").value = me.telegram || "";
+  document.getElementById("edit-social").value = me.social_link || "";
+}
+
+function toggleProfileEditMode(forceState) {
+  const editCard = document.getElementById("profile-edit-card");
+  const viewCards = document.getElementById("profile-view-cards");
+  const btn = document.getElementById("toggle-edit-profile-btn");
+  const shouldEdit = typeof forceState === "boolean" ? forceState : editCard.style.display === "none";
+
+  editCard.style.display = shouldEdit ? "block" : "none";
+  viewCards.style.display = shouldEdit ? "none" : "block";
+  btn.textContent = shouldEdit ? "Отменить" : "Редактировать данные";
+}
+
+async function saveProfileForm(e) {
+  e.preventDefault();
+  const payload = {
+    full_name: document.getElementById("edit-full-name").value,
+    city: document.getElementById("edit-city").value,
+    phone: document.getElementById("edit-phone").value,
+    telegram: document.getElementById("edit-telegram").value,
+    social_link: document.getElementById("edit-social").value
+  };
+  try {
+    const updated = await apiFetch("/api/auth/me", {
+      method: "PATCH",
+      body: JSON.stringify(payload)
+    });
+    setAuth(getToken(), updated);
+    renderProfileHeaderAndFields(updated);
+    toggleProfileEditMode(false);
+    updateNavbarState();
+    showToast("Личные данные профиля сохранены", "success");
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function uploadAvatarFile(inputEl) {
+  const file = inputEl.files && inputEl.files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append("file", file);
+  try {
+    const updated = await apiFetch("/api/auth/me/avatar", {
+      method: "POST",
+      body: fd
+    });
+    setAuth(getToken(), updated);
+    renderProfileHeaderAndFields(updated);
+    updateNavbarState();
+    showToast("Аватар профиля обновлён", "success");
+  } catch (err) {
+    showToast(err.message, "error");
+  } finally {
+    inputEl.value = "";
+  }
+}
+
+async function removeUserAvatar() {
+  try {
+    const updated = await apiFetch("/api/auth/me", {
+      method: "PATCH",
+      body: JSON.stringify({ avatar_url: "" })
+    });
+    setAuth(getToken(), updated);
+    renderProfileHeaderAndFields(updated);
+    updateNavbarState();
+    showToast("Фото аватара удалено", "info");
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+function openSupportModal(orderId) {
+  document.getElementById("sup-order-id").value = orderId || "";
+  document.getElementById("sup-subject").value = orderId ? `Вопрос по бронированию №${orderId}` : "";
+  document.getElementById("sup-message").value = "";
+  document.getElementById("support-modal").classList.add("open");
+}
+
+function closeSupportModal() {
+  document.getElementById("support-modal").classList.remove("open");
+}
+
+async function submitNewSupportTicket(e) {
+  e.preventDefault();
+  const orderIdRaw = document.getElementById("sup-order-id").value;
+  const payload = {
+    subject: document.getElementById("sup-subject").value,
+    message: document.getElementById("sup-message").value,
+    order_id: orderIdRaw ? parseInt(orderIdRaw, 10) : null
+  };
+  try {
+    const created = await apiFetch("/api/support/", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+    closeSupportModal();
+    showToast("Обращение отправлено в службу поддержки", "success");
+    switchProfileSection("support", null);
+    await loadMyTickets();
+    await openUserTicketThread(created.id);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function loadProfileData() {
+  if (!getToken()) {
+    document.getElementById("profile-guest").style.display = "block";
+    return;
+  }
+  document.getElementById("profile-content").style.display = "block";
+
+  try {
+    const me = await apiFetch("/api/auth/me");
+    setAuth(getToken(), me);
+    renderProfileHeaderAndFields(me);
+
+    await Promise.all([loadMyOrders(), loadMyTickets(), loadMyFavorites(), loadMyReviews()]);
+    renderOverviewSection();
+
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get("tab");
+    if (tabParam && ["personal", "overview", "orders", "support", "favorites", "reviews"].includes(tabParam)) {
+      switchProfileSection(tabParam, null);
+    }
+  } catch (err) {
+    clearAuth();
+    document.getElementById("profile-guest").style.display = "block";
+    document.getElementById("profile-content").style.display = "none";
+  }
+}
+
+function renderOverviewSection() {
+  document.getElementById("ov-stat-orders").textContent = myOrdersCache.length;
+  document.getElementById("ov-stat-favs").textContent = myFavoritesCache.length;
+  document.getElementById("ov-stat-reviews").textContent = myReviewsCache.length;
+
+  const tripBox = document.getElementById("overview-trip-card");
+  const codeEl = document.getElementById("overview-booking-code");
+  const activeOrder = myOrdersCache.find(o => o.status !== "cancelled") || myOrdersCache[0];
+
+  if (!activeOrder || !activeOrder.items || activeOrder.items.length === 0) {
+    codeEl.textContent = "";
+    tripBox.innerHTML = `
+      <div class="card">
+        <div class="card-body" style="padding: 32px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+          <div>
+            <span class="section-eyebrow">Планирование</span>
+            <h3 style="font-size:1.25rem; color:var(--ink); margin: 4px 0 6px;">У вас пока нет активных бронирований</h3>
+            <p style="color:var(--text-muted); font-size:0.92rem;">Выберите подходящее направление в каталоге туров и соберите маршрут поездки.</p>
+          </div>
+          <a href="/catalog" class="btn btn-accent">Перейти в каталог туров</a>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const firstItem = activeOrder.items[0];
+  const statusMap = { confirmed: "Подтверждено", pending: "В обработке", cancelled: "Отменено" };
+  codeEl.textContent = `№ SKY-${String(activeOrder.id).padStart(5, "0")}`;
+
+  tripBox.innerHTML = `
+    <div class="card">
+      <div class="card-body" style="padding: 26px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <span class="section-eyebrow">Ваш следующий маршрут</span>
+          <span class="status-pill status-${activeOrder.status}">${statusMap[activeOrder.status] || activeOrder.status}</span>
+        </div>
+        <h3 style="font-size:1.45rem; font-weight:800; color:var(--ink); margin-bottom:12px;">${escapeHtml(firstItem.destination_title)}</h3>
+        <div style="display:flex; gap:28px; flex-wrap:wrap; padding-bottom:16px; border-bottom:1px solid var(--border); margin-bottom:16px;">
+          <div>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Дата отправления</div>
+            <strong style="color:var(--ink);">${firstItem.start_date}</strong>
+          </div>
+          <div>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Путешественников</div>
+            <strong style="color:var(--ink);">${firstItem.travelers_count} чел.</strong>
+          </div>
+          <div>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Направлений в заказе</div>
+            <strong style="color:var(--ink);">${activeOrder.items.length}</strong>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <div style="font-size:1.4rem; font-weight:800; color:var(--ink);">${formatPrice(activeOrder.total_price)}</div>
+            <div style="font-size:0.8rem; color:var(--text-muted);">Итоговая стоимость бронирования</div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="switchProfileSection('orders', null)">Все бронирования</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openSupportModal(${activeOrder.id})">Подготовиться с поддержкой</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function loadMyOrders() {
+  const container = document.getElementById("tab-orders");
+  myOrdersCache = await apiFetch("/api/orders/my");
+  if (myOrdersCache.length === 0) {
+    container.innerHTML = `
+      <div class="card" style="padding:36px; text-align:center;">
+        <h3>У вас пока нет оформленных бронирований</h3>
+        <p style="color:var(--text-muted); margin:8px 0 18px;">Выберите направления в каталоге и оформите поездку.</p>
+        <a href="/catalog" class="btn btn-primary">Перейти в каталог туров</a>
+      </div>
+    `;
+    return;
+  }
+
+  const statusText = { confirmed: "Подтверждено", pending: "В обработке", cancelled: "Отменено" };
+  container.innerHTML = myOrdersCache.map(o => `
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div>
+            <strong style="color:var(--ink);">Бронирование №${o.id}</strong>
+            <span style="color:var(--text-muted); font-size:0.86rem; margin-left:10px;">от ${new Date(o.created_at).toLocaleDateString("ru-RU")}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span class="status-pill status-${o.status}">${statusText[o.status] || o.status}</span>
+            <strong style="font-size:1.12rem; color:var(--ink);">${formatPrice(o.total_price)}</strong>
+            <button class="btn btn-outline btn-sm" onclick="openSupportModal(${o.id})">Вопрос по заказу</button>
+            ${o.status !== 'cancelled' ? `<button class="btn btn-danger btn-sm" onclick="cancelOrder(${o.id})">Отменить</button>` : ''}
+          </div>
+        </div>
+        <div style="background:var(--bg); padding:12px 16px; border-radius:8px; border:1px solid var(--border);">
+          ${o.items.map(it => `
+            <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border); font-size:0.9rem;">
+              <span><strong>${escapeHtml(it.destination_title)}</strong> (${escapeHtml(it.country)}) • Вылет: ${it.start_date} • Туристов: ${it.travelers_count}</span>
+              <strong>${formatPrice(it.subtotal)}</strong>
+            </div>
+          `).join("")}
+          ${o.promo_code ? `<div style="font-size:0.84rem; color:var(--success); margin-top:8px; font-weight:600;">Применён промокод ${o.promo_code} (скидка ${formatPrice(o.discount_amount)})</div>` : ''}
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function cancelOrder(orderId) {
+  try {
+    await apiFetch(`/api/orders/${orderId}/cancel`, { method: "PATCH" });
+    showToast(`Бронирование №${orderId} отменено`, "info");
+    await loadMyOrders();
+    renderOverviewSection();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function loadMyTickets() {
+  myTicketsCache = await apiFetch("/api/support/my");
+  const totalUnread = myTicketsCache.reduce((acc, t) => acc + (t.unread_count || 0), 0);
+  const badge = document.getElementById("profile-unread-badge");
+  if (badge) {
+    badge.textContent = totalUnread;
+    badge.style.display = totalUnread > 0 ? "inline-block" : "none";
+  }
+
+  const listEl = document.getElementById("user-tickets-list");
+  if (myTicketsCache.length === 0) {
+    listEl.innerHTML = `
+      <div class="card card-body" style="text-align:center; color:var(--text-muted);">
+        У вас пока нет обращений в службу поддержки.
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = myTicketsCache.map(t => `
+    <div class="ticket-item-card ${activeUserTicketId === t.id ? 'active' : ''}" onclick="openUserTicketThread(${t.id})">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+        <span style="font-size:0.76rem; font-weight:700; color:var(--text-muted);">
+          #${t.id} • ${t.initiated_by === 'admin' ? 'Сообщение от администрации' : 'Обращение в поддержку'}
+        </span>
+        ${t.unread_count > 0 ? `<span class="cart-pill">${t.unread_count}</span>` : ''}
+      </div>
+      <div style="font-weight:700; color:var(--ink); font-size:0.94rem; margin-bottom:6px;">${escapeHtml(t.subject)}</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem;">
+        <span class="ticket-status-tag ticket-${t.status}">${TICKET_STATUS_LABELS[t.status] || t.status}</span>
+        <span style="color:var(--text-muted);">${new Date(t.updated_at).toLocaleDateString("ru-RU")}</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function openUserTicketThread(ticketId) {
+  activeUserTicketId = ticketId;
+  try {
+    const ticket = await apiFetch(`/api/support/${ticketId}`);
+    await loadMyTickets();
+    updateNavbarState();
+
+    const box = document.getElementById("user-ticket-thread");
+    box.innerHTML = `
+      <div class="card-body" style="padding: 24px; display:flex; flex-direction:column; height:100%;">
+        <div style="display:flex; justify-content:space-between; align-items:start; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:16px; flex-wrap:wrap;">
+          <div>
+            <div style="font-size:0.8rem; color:var(--text-muted);">
+              Обращение №${ticket.id} ${ticket.order_id ? `• По бронированию №${ticket.order_id}` : ''}
+            </div>
+            <h3 style="font-size:1.15rem; color:var(--ink); margin-top:2px;">${escapeHtml(ticket.subject)}</h3>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="ticket-status-tag ticket-${ticket.status}">${TICKET_STATUS_LABELS[ticket.status] || ticket.status}</span>
+            ${ticket.status !== 'closed' ? `<button class="btn btn-outline btn-sm" onclick="closeUserTicket(${ticket.id})">Закрыть вопрос</button>` : ''}
+          </div>
+        </div>
+
+        <div class="chat-messages-box">
+          ${ticket.messages.map(m => `
+            <div class="chat-bubble ${m.sender_role === 'user' ? 'mine' : 'theirs'}">
+              <div class="chat-meta">
+                <strong>${escapeHtml(m.sender_name)}</strong>
+                <span>${new Date(m.created_at).toLocaleString("ru-RU", { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}</span>
+              </div>
+              <div class="review-comment-text">${escapeHtml(m.body)}</div>
+            </div>
+          `).join("")}
+        </div>
+
+        <form onsubmit="sendUserReply(event, ${ticket.id})" style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+          <div class="form-group" style="margin-bottom:10px;">
+            <textarea id="user-reply-input" class="review-textarea" rows="3" style="min-height:84px;" required placeholder="Напишите ваш ответ специалисту поддержки..."></textarea>
+          </div>
+          <div style="display:flex; justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary btn-sm">Отправить сообщение</button>
+          </div>
+        </form>
+      </div>
+    `;
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function sendUserReply(e, ticketId) {
+  e.preventDefault();
+  const input = document.getElementById("user-reply-input");
+  if (!input) return;
+  try {
+    await apiFetch(`/api/support/${ticketId}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ body: input.value })
+    });
+    showToast("Сообщение отправлено", "success");
+    await openUserTicketThread(ticketId);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function closeUserTicket(ticketId) {
+  try {
+    await apiFetch(`/api/support/${ticketId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: "closed" })
+    });
+    showToast("Обращение закрыто", "info");
+    await openUserTicketThread(ticketId);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function loadMyFavorites() {
+  const container = document.getElementById("tab-favorites");
+  myFavoritesCache = await apiFetch("/api/social/favorites");
+  if (myFavoritesCache.length === 0) {
+    container.innerHTML = `<div class="card" style="grid-column:1/-1; padding:36px; text-align:center;"><p style="color:var(--text-muted);">Список избранного пуст.</p></div>`;
+    return;
+  }
+  container.innerHTML = myFavoritesCache.map(d => `
+    <div class="card dest-card">
+      <div class="dest-img-wrap">
+        <img src="${d.image_url || '/static/images/dest_borovoe.svg'}" alt="${escapeHtml(d.title)}">
+      </div>
+      <div class="card-body">
+        <div style="font-size:0.83rem; color:var(--text-muted);">${escapeHtml(d.country)}, ${escapeHtml(d.city)}</div>
+        <h3 class="dest-title">${escapeHtml(d.title)}</h3>
+        <div class="dest-footer">
+          <strong style="color:var(--ink);">${formatPrice(d.price)}</strong>
+          <div style="display:flex; gap:8px;">
+            <a href="/destinations/${d.id}" class="btn btn-outline btn-sm">Обзор</a>
+            <button class="btn btn-accent btn-sm" onclick='quickAddToPlan(${d.id}, ${d.price}, ${JSON.stringify(d.title)})'>В план</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function startEditProfileReview(reviewId) {
+  const r = myReviewsCache.find(x => x.id === reviewId);
+  if (!r) return;
+  editingProfileReviewId = reviewId;
+  editProfileStarRating = r.rating;
+  renderMyReviews();
+}
+
+function setProfileReviewStar(reviewId, val) {
+  editProfileStarRating = val;
+  document.querySelectorAll(`#prof-edit-stars-${reviewId} .star-pick-btn`).forEach(btn => {
+    const v = parseInt(btn.getAttribute("data-value"), 10);
+    btn.classList.toggle("active", v <= val);
+  });
+}
+
+async function saveProfileReview(e, reviewId) {
+  e.preventDefault();
+  const ta = document.getElementById(`prof-edit-text-${reviewId}`);
+  if (!ta) return;
+  try {
+    await apiFetch(`/api/social/reviews/${reviewId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ rating: editProfileStarRating, comment: ta.value })
+    });
+    editingProfileReviewId = null;
+    showToast("Отзыв обновлён", "success");
+    await loadMyReviews();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function loadMyReviews() {
+  myReviewsCache = await apiFetch("/api/social/reviews/my");
+  renderMyReviews();
+}
+
+function renderMyReviews() {
+  const container = document.getElementById("tab-reviews");
+  if (myReviewsCache.length === 0) {
+    container.innerHTML = `
+      <div class="card" style="padding:36px; text-align:center;">
+        <h3>Вы ещё не оставляли отзывов</h3>
+        <p style="color:var(--text-muted); margin:8px 0 18px;">Откройте страницу любого маршрута, чтобы поделиться впечатлениями.</p>
+        <a href="/catalog" class="btn btn-primary">Перейти в каталог туров</a>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = myReviewsCache.map(r => {
+    if (editingProfileReviewId === r.id) {
+      let starsHtml = "";
+      for (let i = 1; i <= 5; i++) {
+        starsHtml += `<button type="button" class="star-pick-btn ${i <= editProfileStarRating ? 'active' : ''}" data-value="${i}" onclick="setProfileReviewStar(${r.id}, ${i})">${SVG_ICONS.starPick}</button>`;
+      }
+      return `
+        <div class="card" style="margin-bottom:16px; border:1.5px solid var(--primary);">
+          <div class="card-body">
+            <form onsubmit="saveProfileReview(event, ${r.id})">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+                <strong>${escapeHtml(r.destination_title || 'Туристическое направление')}</strong>
+                <div class="star-rating-picker" id="prof-edit-stars-${r.id}">${starsHtml}</div>
+              </div>
+              <div class="form-group">
+                <textarea id="prof-edit-text-${r.id}" class="review-textarea" rows="3" maxlength="1000" required>${escapeHtml(r.comment)}</textarea>
+              </div>
+              <div style="display:flex; gap:8px; justify-content:flex-end;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="editingProfileReviewId=null; renderMyReviews()">Отмена</button>
+                <button type="submit" class="btn btn-primary btn-sm">Сохранить</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-body">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+            <a href="/destinations/${r.destination_id}" style="font-weight:700; color:var(--primary); font-size:1.05rem;">
+              ${escapeHtml(r.destination_title || 'Маршрут')}
+            </a>
+            <div style="display:flex; align-items:center; gap:10px;">
+              ${renderStars(r.rating)}
+              <button class="btn btn-outline btn-sm" onclick="startEditProfileReview(${r.id})">Редактировать</button>
+            </div>
+          </div>
+          <p class="review-comment-text" style="color:var(--text);">${escapeHtml(r.comment)}</p>
+          <div style="font-size:0.78rem; color:var(--text-muted); margin-top:8px;">
+            ${new Date(r.created_at).toLocaleDateString("ru-RU")}
+            ${r.updated_at ? ` • изменено ${new Date(r.updated_at).toLocaleDateString("ru-RU")}` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+document.addEventListener("DOMContentLoaded", loadProfileData);
+</script>
+{% endblock %}

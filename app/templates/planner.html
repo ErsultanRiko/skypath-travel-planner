@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block title %}Планировщик маршрута — SkyPath{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 32px; padding-bottom: 56px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:26px;">
+    <div>
+      <span class="section-eyebrow">Конструктор поездки</span>
+      <h1 class="section-title">Ваш план путешествия</h1>
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="clearWholePlan()">Очистить маршрут</button>
+  </div>
+
+  <div id="planner-guest-banner" class="card" style="display:none; padding: 42px; text-align:center;">
+    <h3>Требуется авторизация</h3>
+    <p style="color:var(--text-muted); margin: 10px 0 20px;">Войдите в учётную запись, чтобы формировать и сохранять маршрут поездки.</p>
+    <a href="/login" class="btn btn-primary">Войти или зарегистрироваться</a>
+  </div>
+
+  <div id="planner-workspace" class="split-grid" style="display:none;">
+    <div id="cart-items-list"></div>
+
+    <div class="card" style="position: sticky; top: 92px;">
+      <div class="card-body" style="padding: 24px;">
+        <h3 style="margin-bottom:16px; color:var(--ink);">Сводка маршрута</h3>
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.92rem;">
+          <span style="color:var(--text-muted);">Направлений в плане:</span>
+          <strong id="sum-items">0</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.92rem;">
+          <span style="color:var(--text-muted);">Общая длительность:</span>
+          <strong id="sum-days">0 дн.</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:16px; font-size:0.92rem;">
+          <span style="color:var(--text-muted);">Базовая стоимость:</span>
+          <strong id="sum-subtotal">0 ₸</strong>
+        </div>
+
+        <div style="background:var(--bg); padding:14px; border-radius:8px; border:1px solid var(--border); margin-bottom:16px;">
+          <label for="promo-input">Промокод (например: TRAVEL2026)</label>
+          <div style="display:flex; gap:8px; margin-top:6px;">
+            <input type="text" id="promo-input" placeholder="TRAVEL2026">
+            <button type="button" class="btn btn-outline btn-sm" onclick="applyPromo()">Применить</button>
+          </div>
+          <div id="promo-status" style="font-size:0.82rem; color:var(--success); margin-top:6px; font-weight:600;"></div>
+        </div>
+
+        <div id="discount-row" style="display:none; justify-content:space-between; color:var(--success); margin-bottom:10px; font-size:0.92rem;">
+          <span>Скидка по промокоду:</span>
+          <strong id="sum-discount">-0 ₸</strong>
+        </div>
+
+        <div style="border-top:1px solid var(--border); padding-top:14px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-weight:700; font-size:1rem;">Итого к оплате:</span>
+          <strong id="sum-final" style="font-size:1.45rem; color:var(--ink);">0 ₸</strong>
+        </div>
+
+        <form onsubmit="checkoutTrip(event)">
+          <div class="form-group">
+            <label for="order-phone">Контактный телефон *</label>
+            <input type="text" id="order-phone" required placeholder="+7 (701) 555-01-99">
+          </div>
+          <div class="form-group">
+            <label for="order-email">Email для отправки документов</label>
+            <input type="email" id="order-email" placeholder="tourist@skypath.kz">
+          </div>
+          <button type="submit" class="btn btn-accent" style="width:100%; padding:12px;">
+            Подтвердить бронирование
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let activePromoCode = "";
+
+async function loadPlanner() {
+  if (!getToken()) {
+    document.getElementById("planner-guest-banner").style.display = "block";
+    document.getElementById("planner-workspace").style.display = "none";
+    return;
+  }
+  document.getElementById("planner-guest-banner").style.display = "none";
+  document.getElementById("planner-workspace").style.display = "grid";
+
+  const user = getStoredUser();
+  if (user && !document.getElementById("order-email").value) {
+    document.getElementById("order-email").value = user.email;
+  }
+
+  const url = activePromoCode ? `/api/cart/?promo_code=${encodeURIComponent(activePromoCode)}` : "/api/cart/";
+  try {
+    const cart = await apiFetch(url);
+    renderPlannerItems(cart);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+function renderPlannerItems(cart) {
+  const listEl = document.getElementById("cart-items-list");
+  document.getElementById("sum-items").textContent = cart.total_items;
+  document.getElementById("sum-days").textContent = `${cart.total_days} дн.`;
+  document.getElementById("sum-subtotal").textContent = formatPrice(cart.subtotal_price);
+  document.getElementById("sum-final").textContent = formatPrice(cart.final_price);
+
+  const discRow = document.getElementById("discount-row");
+  if (cart.discount_amount > 0) {
+    discRow.style.display = "flex";
+    document.getElementById("sum-discount").textContent = `-${formatPrice(cart.discount_amount)}`;
+  } else {
+    discRow.style.display = "none";
+  }
+
+  if (cart.items.length === 0) {
+    listEl.innerHTML = `
+      <div class="card" style="padding: 40px; text-align: center;">
+        <h3>План путешествия пока пуст</h3>
+        <p style="color:var(--text-muted); margin: 10px 0 20px;">Выберите направления в каталоге и добавьте их в свой маршрут.</p>
+        <a href="/" class="btn btn-primary">Перейти к каталогу</a>
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = cart.items.map(item => `
+    <div class="card" style="margin-bottom: 16px;">
+      <div class="card-body" style="display:grid; grid-template-columns: 160px 1fr; gap: 18px; align-items: center;">
+        <img src="${item.destination.image_url || '/static/images/dest_borovoe.svg'}" alt="${item.destination.title}" style="width:100%; height:116px; object-fit:cover; border-radius:8px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:start; gap:8px;">
+            <div>
+              <span style="font-size:0.82rem; color:var(--text-muted);">${item.destination.country}, ${item.destination.city} • ${item.destination.duration_days} дн.</span>
+              <h3 style="margin: 2px 0 8px; color:var(--ink);"><a href="/destinations/${item.destination_id}">${item.destination.title}</a></h3>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="deletePlanItem(${item.id})">Удалить</button>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px; align-items:end; margin-top:8px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Дата вылета</label>
+              <input type="date" value="${item.start_date}" onchange="updatePlanItem(${item.id}, {start_date: this.value})">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Туристов (квота: ${item.destination.available_slots})</label>
+              <input type="number" min="1" max="${item.destination.available_slots}" value="${item.travelers_count}" onchange="updatePlanItem(${item.id}, {travelers_count: parseInt(this.value, 10)})">
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:0.78rem; color:var(--text-muted);">Стоимость</div>
+              <strong style="font-size:1.15rem; color:var(--ink);">${formatPrice(item.subtotal)}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function updatePlanItem(itemId, patch) {
+  try {
+    await apiFetch(`/api/cart/items/${itemId}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch)
+    });
+    await loadPlanner();
+    updateNavbarState();
+    showToast("Параметры маршрута обновлены", "success");
+  } catch (err) {
+    showToast(err.message, "error");
+    await loadPlanner();
+  }
+}
+
+async function deletePlanItem(itemId) {
+  try {
+    await apiFetch(`/api/cart/items/${itemId}`, { method: "DELETE" });
+    await loadPlanner();
+    updateNavbarState();
+    showToast("Позиция удалена из плана", "info");
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function clearWholePlan() {
+  if (!getToken()) return;
+  try {
+    await apiFetch("/api/cart/clear", { method: "DELETE" });
+    await loadPlanner();
+    updateNavbarState();
+    showToast("План путешествия очищен", "info");
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function applyPromo() {
+  const code = document.getElementById("promo-input").value.trim().toUpperCase();
+  if (!code) return;
+  try {
+    const res = await apiFetch(`/api/cart/promo/${encodeURIComponent(code)}`);
+    activePromoCode = res.code;
+    document.getElementById("promo-status").textContent = res.message;
+    await loadPlanner();
+    showToast(res.message, "success");
+  } catch (err) {
+    activePromoCode = "";
+    document.getElementById("promo-status").textContent = "";
+    showToast(err.message, "error");
+    await loadPlanner();
+  }
+}
+
+async function checkoutTrip(e) {
+  e.preventDefault();
+  const payload = {
+    contact_phone: document.getElementById("order-phone").value,
+    contact_email: document.getElementById("order-email").value,
+    promo_code: activePromoCode || null
+  };
+  try {
+    const order = await apiFetch("/api/orders/checkout", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+    showToast(`Бронирование №${order.id} успешно оформлено`, "success");
+    updateNavbarState();
+    setTimeout(() => { window.location.href = "/profile"; }, 900);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", loadPlanner);
+</script>
+{% endblock %}

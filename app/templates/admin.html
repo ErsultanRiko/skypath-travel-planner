@@ -1,0 +1,673 @@
+{% extends "base.html" %}
+
+{% block title %}Панель управления — SkyPath{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 32px; padding-bottom: 56px;">
+  <div id="admin-denied" class="card" style="display:none; padding:42px; text-align:center;">
+    <h3>Доступ ограничен</h3>
+    <p style="color:var(--text-muted); margin: 10px 0 18px;">Раздел управления доступен только пользователям с правами администратора.</p>
+    <a href="/login" class="btn btn-primary">Перейти к авторизации</a>
+  </div>
+
+  <div id="admin-workspace" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:24px;">
+      <div>
+        <span class="section-eyebrow">Администрирование</span>
+        <h1 class="section-title">Управление каталогом и бронированиями</h1>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="openAdminContactModal(null, null)">Написать пользователю</button>
+        <button class="btn btn-accent" onclick="openCreateModal()">Добавить направление</button>
+      </div>
+    </div>
+
+    <div id="admin-stats-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:16px; margin-bottom:28px;"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="a-tab-btn-destinations" onclick="switchAdminTab('destinations', this)">Туристические направления</button>
+      <button class="tab-btn" id="a-tab-btn-orders" onclick="switchAdminTab('orders', this)">Бронирования клиентов</button>
+      <button class="tab-btn" id="a-tab-btn-support" onclick="switchAdminTab('support', this)">
+        Обращения и связь с клиентами <span id="admin-unread-badge" class="cart-pill" style="display:none;">0</span>
+      </button>
+      <button class="tab-btn" id="a-tab-btn-categories" onclick="switchAdminTab('categories', this)">Категории</button>
+    </div>
+
+    <!-- Вкладка 1: Направления -->
+    <div id="admin-tab-destinations" class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Обложка</th>
+              <th>Направление</th>
+              <th>Категория</th>
+              <th>Сезон / Срок</th>
+              <th>Стоимость</th>
+              <th>Квота</th>
+              <th>Управление</th>
+            </tr>
+          </thead>
+          <tbody id="admin-dest-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Вкладка 2: Бронирования -->
+    <div id="admin-tab-orders" class="card" style="display:none;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>№ Заказа</th>
+              <th>Клиент</th>
+              <th>Телефон</th>
+              <th>Состав маршрута</th>
+              <th>Сумма</th>
+              <th>Статус</th>
+              <th>Связь</th>
+            </tr>
+          </thead>
+          <tbody id="admin-orders-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Вкладка 3: Обращения и связь с клиентами -->
+    <div id="admin-tab-support" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+        <div>
+          <h2 style="font-size:1.25rem; color:var(--ink);">Центр сообщений и поддержки клиентов</h2>
+          <p style="font-size:0.88rem; color:var(--text-muted);">Отвечайте на вопросы туристов или инициируйте диалог с любым пользователем.</p>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openAdminContactModal(null, null)">Новое сообщение пользователю</button>
+      </div>
+
+      <div class="support-layout">
+        <div id="admin-tickets-list" class="ticket-list-col"></div>
+        <div id="admin-ticket-thread" class="card" style="min-height: 380px;">
+          <div class="card-body" style="padding: 36px; text-align: center; color: var(--text-muted);">
+            Выберите обращение из списка слева для просмотра переписки или отправьте новое сообщение пользователю.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Вкладка 4: Категории -->
+    <div id="admin-tab-categories" class="card" style="display:none;">
+      <div class="card-body">
+        <form onsubmit="createNewCategory(event)" style="display:grid; grid-template-columns: 1fr 1fr 1.6fr auto; gap:10px; align-items:end; margin-bottom:20px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Название категории</label>
+            <input type="text" id="cat-name" required placeholder="Морские круизы">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Slug (латиницей)</label>
+            <input type="text" id="cat-slug" required placeholder="cruises">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Описание</label>
+            <input type="text" id="cat-desc" placeholder="Морские и речные маршруты">
+          </div>
+          <button type="submit" class="btn btn-primary">Создать</button>
+        </form>
+        <div id="admin-categories-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Модальное окно создания / редактирования направления -->
+<div id="dest-modal" class="modal-backdrop">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+      <h2 id="modal-title" style="font-size:1.25rem; color:var(--ink);">Новое туристическое направление</h2>
+      <button class="btn btn-outline btn-sm" onclick="closeDestModal()">Закрыть</button>
+    </div>
+
+    <form id="dest-form" onsubmit="saveDestination(event)">
+      <input type="hidden" id="edit-dest-id">
+      <div class="form-group">
+        <label>Название направления *</label>
+        <input type="text" id="f-title" required minlength="2" placeholder="Самарканд и Бухара: Шёлковый путь">
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+        <div class="form-group">
+          <label>Страна *</label>
+          <input type="text" id="f-country" required placeholder="Узбекистан">
+        </div>
+        <div class="form-group">
+          <label>Город / Регион *</label>
+          <input type="text" id="f-city" required placeholder="Самарканд">
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px;">
+        <div class="form-group">
+          <label>Категория *</label>
+          <select id="f-category" required>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Сезон</label>
+          <select id="f-season">
+            <option value="all_year">Круглый год</option>
+            <option value="summer">Лето</option>
+            <option value="winter">Зима</option>
+            <option value="spring">Весна</option>
+            <option value="autumn">Осень</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Формат</label>
+          <select id="f-difficulty">
+            <option value="easy">Комфорт</option>
+            <option value="moderate">Умеренный</option>
+            <option value="active">Активный</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px;">
+        <div class="form-group">
+          <label>Длительность (дней) *</label>
+          <input type="number" id="f-duration" required min="1" max="60" value="5">
+        </div>
+        <div class="form-group">
+          <label>Стоимость (₸) *</label>
+          <input type="number" id="f-price" required min="1000" step="1000" value="180000">
+        </div>
+        <div class="form-group">
+          <label>Квота мест *</label>
+          <input type="number" id="f-slots" required min="0" value="20">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Описание направления *</label>
+        <textarea id="f-description" rows="3" required minlength="10" placeholder="Подробное описание программы и особенностей направления"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Программа по дням (необязательно)</label>
+        <textarea id="f-itinerary" rows="2" placeholder="День 1: Прилёт... День 2: Экскурсия..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Изображение обложки (JPEG, PNG, WEBP до 5 МБ)</label>
+        <input type="file" id="f-image-file" accept="image/jpeg,image/png,image/webp">
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+        <button type="button" class="btn btn-outline" onclick="closeDestModal()">Отмена</button>
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Модальное окно отправки сообщения пользователю от администратора -->
+<div id="admin-contact-modal" class="modal-backdrop">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h2 style="font-size:1.22rem; color:var(--ink);">Связаться с пользователем</h2>
+      <button class="btn btn-outline btn-sm" onclick="closeAdminContactModal()">Закрыть</button>
+    </div>
+
+    <form onsubmit="submitAdminContact(event)">
+      <input type="hidden" id="adm-contact-order-id">
+      <div class="form-group">
+        <label for="adm-contact-user-select">Получатель (клиент) *</label>
+        <select id="adm-contact-user-select" required></select>
+      </div>
+      <div class="form-group">
+        <label for="adm-contact-subject">Тема сообщения *</label>
+        <input type="text" id="adm-contact-subject" required minlength="3" maxlength="200" placeholder="Уточнение деталей по бронированию или маршруту">
+      </div>
+      <div class="form-group">
+        <label for="adm-contact-message">Текст сообщения *</label>
+        <textarea id="adm-contact-message" class="review-textarea" rows="4" required minlength="3" maxlength="2000" placeholder="Введите сообщение для пользователя..."></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button type="button" class="btn btn-outline" onclick="closeAdminContactModal()">Отмена</button>
+        <button type="submit" class="btn btn-primary">Отправить пользователю</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let cachedDestinations = [];
+let allUsersCache = [];
+let adminTicketsCache = [];
+let activeAdminTicketId = null;
+
+const ADM_TICKET_STATUS = {
+  open: "Требует ответа",
+  answered: "Ответ отправлен",
+  closed: "Закрыто"
+};
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function switchAdminTab(tab, btn) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  document.getElementById("admin-tab-destinations").style.display = tab === "destinations" ? "block" : "none";
+  document.getElementById("admin-tab-orders").style.display = tab === "orders" ? "block" : "none";
+  document.getElementById("admin-tab-support").style.display = tab === "support" ? "block" : "none";
+  document.getElementById("admin-tab-categories").style.display = tab === "categories" ? "block" : "none";
+}
+
+async function initAdmin() {
+  const user = getStoredUser();
+  if (!getToken() || !user || user.role !== "admin") {
+    document.getElementById("admin-denied").style.display = "block";
+    return;
+  }
+  document.getElementById("admin-workspace").style.display = "block";
+  await Promise.all([
+    loadAdminStats(),
+    loadAdminDestinations(),
+    loadAdminOrders(),
+    loadAdminCategories(),
+    loadUsersForContact(),
+    loadAdminTickets()
+  ]);
+}
+
+async function loadUsersForContact() {
+  allUsersCache = await apiFetch("/api/support/admin/users");
+  const sel = document.getElementById("adm-contact-user-select");
+  sel.innerHTML = allUsersCache.map(u =>
+    `<option value="${u.id}">${escapeHtml(u.full_name)} (${escapeHtml(u.email)})</option>`
+  ).join("");
+}
+
+function openAdminContactModal(userId, orderId) {
+  const sel = document.getElementById("adm-contact-user-select");
+  if (userId && sel) {
+    sel.value = String(userId);
+  }
+  document.getElementById("adm-contact-order-id").value = orderId || "";
+  document.getElementById("adm-contact-subject").value = orderId
+    ? `Уточнение по бронированию №${orderId}`
+    : "";
+  document.getElementById("adm-contact-message").value = "";
+  document.getElementById("admin-contact-modal").classList.add("open");
+}
+
+function closeAdminContactModal() {
+  document.getElementById("admin-contact-modal").classList.remove("open");
+}
+
+async function submitAdminContact(e) {
+  e.preventDefault();
+  const orderIdRaw = document.getElementById("adm-contact-order-id").value;
+  const payload = {
+    user_id: parseInt(document.getElementById("adm-contact-user-select").value, 10),
+    subject: document.getElementById("adm-contact-subject").value,
+    message: document.getElementById("adm-contact-message").value,
+    order_id: orderIdRaw ? parseInt(orderIdRaw, 10) : null
+  };
+  try {
+    const created = await apiFetch("/api/support/admin/contact", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+    closeAdminContactModal();
+    showToast("Сообщение отправлено пользователю", "success");
+    switchAdminTab("support", document.getElementById("a-tab-btn-support"));
+    await loadAdminTickets();
+    await openAdminTicketThread(created.id);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function loadAdminStats() {
+  const stats = await apiFetch("/api/destinations/stats/summary");
+  document.getElementById("admin-stats-grid").innerHTML = `
+    <div class="card card-body"><div style="color:var(--text-muted); font-size:0.8rem; text-transform:uppercase; font-weight:600;">Направлений в каталоге</div><div style="font-size:1.75rem; font-weight:800; color:var(--ink); margin-top:4px;">${stats.total_destinations}</div></div>
+    <div class="card card-body"><div style="color:var(--text-muted); font-size:0.8rem; text-transform:uppercase; font-weight:600;">Оформлено заказов</div><div style="font-size:1.75rem; font-weight:800; color:var(--primary); margin-top:4px;">${stats.total_orders}</div></div>
+    <div class="card card-body"><div style="color:var(--text-muted); font-size:0.8rem; text-transform:uppercase; font-weight:600;">Общий оборот</div><div style="font-size:1.55rem; font-weight:800; color:var(--success); margin-top:4px;">${formatPrice(stats.total_revenue)}</div></div>
+    <div class="card card-body"><div style="color:var(--text-muted); font-size:0.8rem; text-transform:uppercase; font-weight:600;">Средний чек тура</div><div style="font-size:1.55rem; font-weight:800; color:var(--ink); margin-top:4px;">${formatPrice(stats.average_price)}</div></div>
+  `;
+}
+
+async function loadAdminDestinations() {
+  const data = await apiFetch("/api/destinations/?size=50");
+  cachedDestinations = data.items;
+  const tbody = document.getElementById("admin-dest-tbody");
+  tbody.innerHTML = data.items.map(d => `
+    <tr>
+      <td><strong>#${d.id}</strong></td>
+      <td><img src="${d.image_url || '/static/images/dest_borovoe.svg'}" style="width:68px; height:44px; object-fit:cover; border-radius:6px;"></td>
+      <td><strong style="color:var(--ink);">${escapeHtml(d.title)}</strong><br><span style="font-size:0.82rem; color:var(--text-muted);">${escapeHtml(d.country)}, ${escapeHtml(d.city)}</span></td>
+      <td>${d.category ? escapeHtml(d.category.name) : '-'}</td>
+      <td>${SEASON_LABELS[d.season] || d.season} • ${d.duration_days} дн.</td>
+      <td><strong>${formatPrice(d.price)}</strong></td>
+      <td>${d.available_slots}</td>
+      <td>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-outline btn-sm" onclick="openEditModal(${d.id})">Изменить</button>
+          <button class="btn btn-danger btn-sm" onclick="removeDestination(${d.id})">Удалить</button>
+        </div>
+      </td>
+    </tr>
+  `).join("");
+}
+
+async function loadAdminOrders() {
+  const orders = await apiFetch("/api/orders/admin/all");
+  const tbody = document.getElementById("admin-orders-tbody");
+  if (orders.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Бронирований пока нет</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = orders.map(o => `
+    <tr>
+      <td><strong>№${o.id}</strong></td>
+      <td>${escapeHtml(o.user_email || o.contact_email)}</td>
+      <td>${escapeHtml(o.contact_phone)}</td>
+      <td>${o.items.map(i => `${escapeHtml(i.destination_title)} (${i.travelers_count} чел., ${i.start_date})`).join("<br>")}</td>
+      <td><strong>${formatPrice(o.total_price)}</strong></td>
+      <td>
+        <select onchange="changeOrderStatus(${o.id}, this.value)" style="padding:6px 10px; font-size:0.85rem;">
+          <option value="confirmed" ${o.status === 'confirmed' ? 'selected' : ''}>Подтверждено</option>
+          <option value="pending" ${o.status === 'pending' ? 'selected' : ''}>В обработке</option>
+          <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Отменено</option>
+        </select>
+      </td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick="openAdminContactModal(${o.user_id}, ${o.id})">Написать</button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+async function loadAdminTickets() {
+  adminTicketsCache = await apiFetch("/api/support/admin/all");
+  const totalUnread = adminTicketsCache.reduce((acc, t) => acc + (t.unread_count || 0), 0);
+  const badge = document.getElementById("admin-unread-badge");
+  if (badge) {
+    badge.textContent = totalUnread;
+    badge.style.display = totalUnread > 0 ? "inline-block" : "none";
+  }
+
+  const listEl = document.getElementById("admin-tickets-list");
+  if (adminTicketsCache.length === 0) {
+    listEl.innerHTML = `<div class="card card-body" style="text-align:center; color:var(--text-muted);">Диалогов с клиентами пока нет.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = adminTicketsCache.map(t => `
+    <div class="ticket-item-card ${activeAdminTicketId === t.id ? 'active' : ''}" onclick="openAdminTicketThread(${t.id})">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+        <span style="font-size:0.78rem; font-weight:700; color:var(--primary);">${escapeHtml(t.user_full_name)}</span>
+        ${t.unread_count > 0 ? `<span class="cart-pill">${t.unread_count}</span>` : ''}
+      </div>
+      <div style="font-weight:700; color:var(--ink); font-size:0.93rem; margin-bottom:6px;">${escapeHtml(t.subject)}</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem;">
+        <span class="ticket-status-tag ticket-${t.status}">${ADM_TICKET_STATUS[t.status] || t.status}</span>
+        <span style="color:var(--text-muted);">${new Date(t.updated_at).toLocaleDateString("ru-RU")}</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function openAdminTicketThread(ticketId) {
+  activeAdminTicketId = ticketId;
+  try {
+    const ticket = await apiFetch(`/api/support/${ticketId}`);
+    await loadAdminTickets();
+    updateNavbarState();
+
+    const box = document.getElementById("admin-ticket-thread");
+    box.innerHTML = `
+      <div class="card-body" style="padding: 24px; display:flex; flex-direction:column; height:100%;">
+        <div style="display:flex; justify-content:space-between; align-items:start; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:16px; flex-wrap:wrap;">
+          <div>
+            <div style="font-size:0.82rem; color:var(--text-muted);">
+              Клиент: <strong style="color:var(--ink);">${escapeHtml(ticket.user_full_name)}</strong> (${escapeHtml(ticket.user_email)})
+              ${ticket.order_id ? ` • Бронирование №${ticket.order_id}` : ''}
+            </div>
+            <h3 style="font-size:1.15rem; color:var(--ink); margin-top:2px;">${escapeHtml(ticket.subject)}</h3>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <select onchange="changeAdminTicketStatus(${ticket.id}, this.value)" style="padding:6px 10px; font-size:0.84rem; width:auto;">
+              <option value="open" ${ticket.status === 'open' ? 'selected' : ''}>Требует ответа</option>
+              <option value="answered" ${ticket.status === 'answered' ? 'selected' : ''}>Ответ отправлен</option>
+              <option value="closed" ${ticket.status === 'closed' ? 'selected' : ''}>Закрыто</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="chat-messages-box">
+          ${ticket.messages.map(m => `
+            <div class="chat-bubble ${m.sender_role === 'admin' ? 'mine' : 'theirs'}">
+              <div class="chat-meta">
+                <strong>${escapeHtml(m.sender_name)}</strong>
+                <span>${new Date(m.created_at).toLocaleString("ru-RU", { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}</span>
+              </div>
+              <div class="review-comment-text">${escapeHtml(m.body)}</div>
+            </div>
+          `).join("")}
+        </div>
+
+        <form onsubmit="sendAdminReply(event, ${ticket.id})" style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+          <div class="form-group" style="margin-bottom:10px;">
+            <textarea id="admin-reply-input" class="review-textarea" rows="3" style="min-height:84px;" required placeholder="Введите ответ клиенту..."></textarea>
+          </div>
+          <div style="display:flex; justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary btn-sm">Отправить ответ</button>
+          </div>
+        </form>
+      </div>
+    `;
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function sendAdminReply(e, ticketId) {
+  e.preventDefault();
+  const input = document.getElementById("admin-reply-input");
+  if (!input) return;
+  try {
+    await apiFetch(`/api/support/${ticketId}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ body: input.value })
+    });
+    showToast("Ответ отправлен клиенту", "success");
+    await openAdminTicketThread(ticketId);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function changeAdminTicketStatus(ticketId, newStatus) {
+  try {
+    await apiFetch(`/api/support/${ticketId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: newStatus })
+    });
+    showToast("Статус обращения обновлён", "success");
+    await loadAdminTickets();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function changeOrderStatus(orderId, newStatus) {
+  try {
+    await apiFetch(`/api/orders/${orderId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: newStatus })
+    });
+    showToast(`Статус заказа №${orderId} обновлён`, "success");
+    loadAdminStats();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function loadAdminCategories() {
+  const cats = await apiFetch("/api/destinations/categories");
+  document.getElementById("admin-categories-list").innerHTML = cats.map(c => `
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--border);">
+      <div><strong style="color:var(--ink);">${escapeHtml(c.name)}</strong> <span style="color:var(--text-muted); font-size:0.85rem;">(${escapeHtml(c.slug)}) — ${escapeHtml(c.description || '')}</span></div>
+      <button class="btn btn-danger btn-sm" onclick="deleteCategory(${c.id})">Удалить</button>
+    </div>
+  `).join("");
+}
+
+async function createNewCategory(e) {
+  e.preventDefault();
+  try {
+    await apiFetch("/api/destinations/categories", {
+      method: "POST",
+      body: JSON.stringify({
+        name: document.getElementById("cat-name").value,
+        slug: document.getElementById("cat-slug").value,
+        icon: "compass",
+        description: document.getElementById("cat-desc").value
+      })
+    });
+    e.target.reset();
+    showToast("Категория создана", "success");
+    loadAdminCategories();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function deleteCategory(id) {
+  try {
+    await apiFetch(`/api/destinations/categories/${id}`, { method: "DELETE" });
+    showToast("Категория удалена", "info");
+    loadAdminCategories();
+    loadAdminDestinations();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+function openCreateModal() {
+  document.getElementById("modal-title").textContent = "Новое туристическое направление";
+  document.getElementById("edit-dest-id").value = "";
+  document.getElementById("dest-form").reset();
+  document.getElementById("dest-modal").classList.add("open");
+}
+
+function openEditModal(id) {
+  const d = cachedDestinations.find(x => x.id === id);
+  if (!d) return;
+  document.getElementById("modal-title").textContent = `Редактирование: ${d.title}`;
+  document.getElementById("edit-dest-id").value = d.id;
+  document.getElementById("f-title").value = d.title;
+  document.getElementById("f-country").value = d.country;
+  document.getElementById("f-city").value = d.city;
+  document.getElementById("f-category").value = d.category_id;
+  document.getElementById("f-season").value = d.season;
+  document.getElementById("f-difficulty").value = d.difficulty;
+  document.getElementById("f-duration").value = d.duration_days;
+  document.getElementById("f-price").value = d.price;
+  document.getElementById("f-slots").value = d.available_slots;
+  document.getElementById("f-description").value = d.description;
+  document.getElementById("f-itinerary").value = d.itinerary || "";
+  document.getElementById("f-image-file").value = "";
+  document.getElementById("dest-modal").classList.add("open");
+}
+
+function closeDestModal() {
+  document.getElementById("dest-modal").classList.remove("open");
+}
+
+async function saveDestination(e) {
+  e.preventDefault();
+  const editId = document.getElementById("edit-dest-id").value;
+  const fileInput = document.getElementById("f-image-file");
+  const file = fileInput.files[0];
+
+  try {
+    if (!editId && file) {
+      const fd = new FormData();
+      fd.append("title", document.getElementById("f-title").value);
+      fd.append("country", document.getElementById("f-country").value);
+      fd.append("city", document.getElementById("f-city").value);
+      fd.append("category_id", document.getElementById("f-category").value);
+      fd.append("season", document.getElementById("f-season").value);
+      fd.append("difficulty", document.getElementById("f-difficulty").value);
+      fd.append("duration_days", document.getElementById("f-duration").value);
+      fd.append("price", document.getElementById("f-price").value);
+      fd.append("available_slots", document.getElementById("f-slots").value);
+      fd.append("description", document.getElementById("f-description").value);
+      fd.append("itinerary", document.getElementById("f-itinerary").value);
+      fd.append("image", file);
+      await apiFetch("/api/destinations/with-image", { method: "POST", body: fd });
+    } else {
+      const payload = {
+        title: document.getElementById("f-title").value,
+        country: document.getElementById("f-country").value,
+        city: document.getElementById("f-city").value,
+        category_id: parseInt(document.getElementById("f-category").value, 10),
+        season: document.getElementById("f-season").value,
+        difficulty: document.getElementById("f-difficulty").value,
+        duration_days: parseInt(document.getElementById("f-duration").value, 10),
+        price: parseFloat(document.getElementById("f-price").value),
+        available_slots: parseInt(document.getElementById("f-slots").value, 10),
+        description: document.getElementById("f-description").value,
+        itinerary: document.getElementById("f-itinerary").value || null
+      };
+
+      let saved;
+      if (editId) {
+        saved = await apiFetch(`/api/destinations/${editId}`, {
+          method: "PATCH",
+          body: JSON.stringify(payload)
+        });
+      } else {
+        saved = await apiFetch("/api/destinations/", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+      }
+
+      if (file && saved && saved.id) {
+        const fd = new FormData();
+        fd.append("file", file);
+        await apiFetch(`/api/destinations/${saved.id}/upload-image`, {
+          method: "POST",
+          body: fd
+        });
+      }
+    }
+
+    closeDestModal();
+    showToast("Направление успешно сохранено", "success");
+    await Promise.all([loadAdminDestinations(), loadAdminStats()]);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function removeDestination(id) {
+  try {
+    await apiFetch(`/api/destinations/${id}`, { method: "DELETE" });
+    showToast("Направление удалено", "info");
+    await Promise.all([loadAdminDestinations(), loadAdminStats()]);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", initAdmin);
+</script>
+{% endblock %}

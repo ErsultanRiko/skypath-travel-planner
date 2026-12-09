@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B2532"/>
+      <stop offset="55%" stop-color="#144955"/>
+      <stop offset="100%" stop-color="#2B7A78"/>
+    </linearGradient>
+    <linearGradient id="mist" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#D9A05B" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0B2532" stop-opacity="0.88"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="680" fill="url(#sky)"/>
+  <circle cx="940" cy="150" r="64" fill="#D9A05B" opacity="0.22"/>
+  <circle cx="940" cy="150" r="36" fill="#D9A05B" opacity="0.45"/>
+  <path d="M0,470 L210,270 L410,420 L650,210 L910,400 L1200,260 L1200,680 L0,680 Z" fill="#0B2532" opacity="0.52"/>
+  <path d="M0,530 L180,360 L390,490 L610,310 L860,470 L1200,350 L1200,680 L0,680 Z" fill="#071118" opacity="0.62"/>
+  <rect width="1200" height="680" fill="url(#mist)"/>
+  <line x1="64" y1="548" x2="112" y2="548" stroke="#D9A05B" stroke-width="3"/>
+  <text x="64" y="592" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="30" font-weight="700" letter-spacing="2" fill="#FFFFFF">БУРАБАЙ • КАЗАХСТАН</text>
+  <text x="64" y="626" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18" fill="#CBD5E1">Хвойные массивы и горные озёра</text>
+</svg>

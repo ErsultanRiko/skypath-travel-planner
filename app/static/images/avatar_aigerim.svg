@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <rect width="160" height="160" rx="80" fill="#EBF3F5"/>
+  <circle cx="80" cy="80" r="76" fill="none" stroke="#0F3D4C" stroke-width="3" opacity="0.25"/>
+  <text x="80" y="94" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="48" font-weight="700" fill="#0F3D4C">АС</text>
+</svg>

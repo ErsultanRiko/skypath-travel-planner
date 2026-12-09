@@ -1,0 +1,412 @@
+{% extends "base.html" %}
+
+{% block title %}{{ destination.title }} — SkyPath{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 28px; padding-bottom: 56px;">
+  <div style="margin-bottom: 18px;">
+    <a href="/catalog" class="btn btn-outline btn-sm">Назад в каталог туров</a>
+  </div>
+
+  <div class="split-grid">
+    <!-- Левая колонка: информация и программа тура -->
+    <div style="min-width: 0;">
+      <div class="card" style="margin-bottom: 28px;">
+        <div style="height: 360px; overflow: hidden; background: #0F172A;">
+          <img src="{{ destination.image_url or '/static/images/dest_borovoe.svg' }}" alt="{{ destination.title }}" style="width:100%; height:100%; object-fit:cover;">
+        </div>
+        <div class="card-body" style="padding: 28px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <span class="tag" style="background:var(--primary-soft); color:var(--primary); border-color:transparent;">
+              {% if destination.category %}{{ destination.category.name }}{% endif %}
+            </span>
+            <span style="font-size:0.9rem; color:var(--text-muted);">
+              <strong style="color:var(--ink);">{{ destination.country }}, {{ destination.city }}</strong> • Рейтинг: <strong style="color:var(--ink);" id="detail-rating-num">{{ "%.1f"|format(destination.rating) }}</strong> / 5.0
+            </span>
+          </div>
+
+          <h1 style="font-size: 1.95rem; font-weight: 800; color: var(--ink); margin-bottom: 14px; line-height: 1.25;">{{ destination.title }}</h1>
+          <p style="font-size: 1.02rem; color: var(--text); margin-bottom: 22px; line-height: 1.65;">{{ destination.description }}</p>
+
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:12px; background:var(--bg); padding:16px; border-radius:10px; border:1px solid var(--border); margin-bottom:24px;">
+            <div>
+              <div style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Длительность</div>
+              <strong style="color:var(--ink);">{{ destination.duration_days }} дн.</strong>
+            </div>
+            <div>
+              <div style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Сезонность</div>
+              <strong id="detail-season-label" style="color:var(--ink);">{{ destination.season }}</strong>
+            </div>
+            <div>
+              <div style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Активность</div>
+              <strong id="detail-diff-label" style="color:var(--ink);">{{ destination.difficulty }}</strong>
+            </div>
+            <div>
+              <div style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Квота мест</div>
+              <strong style="color:var(--ink);">{{ destination.available_slots }} мест</strong>
+            </div>
+          </div>
+
+          {% if destination.itinerary %}
+          <h3 style="font-size:1.15rem; font-weight:700; color:var(--ink); margin-bottom: 10px;">Программа маршрута по дням</h3>
+          <div style="background: var(--bg); border-left: 3px solid var(--primary); padding: 16px 20px; border-radius: 8px; white-space: pre-line; margin-bottom: 24px; line-height: 1.65;">{{ destination.itinerary }}</div>
+          {% endif %}
+
+          {% if destination.included %}
+          <h3 style="font-size:1.15rem; font-weight:700; color:var(--ink); margin-bottom: 8px;">Включено в стоимость</h3>
+          <p style="color: var(--text-muted);">{{ destination.included }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Отзывы по туру -->
+      <div class="card">
+        <div class="card-body" style="padding: 28px;">
+          <h2 style="font-size:1.35rem; font-weight:800; color:var(--ink); margin-bottom: 16px;">Отзывы участников маршрута</h2>
+
+          <form id="review-form" onsubmit="submitReview(event)" style="background:var(--bg); padding:20px; border-radius:10px; border:1px solid var(--border); margin-bottom:24px;">
+            <div class="form-group">
+              <label>Ваша оценка маршрута</label>
+              <input type="hidden" id="review-rating" value="5">
+              <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                <div class="star-rating-picker" id="star-rating-picker" role="radiogroup" aria-label="Оценка от 1 до 5 звёзд">
+                  {% for i in range(1, 6) %}
+                  <button type="button" class="star-pick-btn active" data-value="{{ i }}" onclick="selectStarRating({{ i }})" onmouseenter="previewStarRating({{ i }})" onmouseleave="resetStarPreview()" aria-label="{{ i }} из 5">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                    </svg>
+                  </button>
+                  {% endfor %}
+                </div>
+                <span id="star-rating-caption" style="font-size:0.88rem; font-weight:600; color:var(--ink);">5 из 5 — Отлично</span>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 14px;">
+              <label for="review-comment">Комментарий о поездке</label>
+              <textarea
+                id="review-comment"
+                class="review-textarea"
+                rows="4"
+                maxlength="1000"
+                required
+                oninput="autoResizeTextarea(this)"
+                placeholder="Поделитесь подробными впечатлениями об организации маршрута, проживании и работе гида..."
+              ></textarea>
+              <div style="display:flex; justify-content:flex-end; font-size:0.78rem; color:var(--text-muted); margin-top:4px;">
+                <span id="review-char-count">0 / 1000</span>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Опубликовать отзыв</button>
+          </form>
+
+          <div id="reviews-list">Загрузка отзывов...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Правая колонка: расчёт стоимости и добавление в план -->
+    <div class="card" style="position: sticky; top: 92px;">
+      <div class="card-body" style="padding: 26px;">
+        <div style="font-size:0.82rem; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Стоимость на 1 туриста</div>
+        <div style="font-size:2rem; font-weight:800; color:var(--ink); margin: 4px 0 18px;" id="unit-price-display">
+          {{ "{:,.0f}".format(destination.price).replace(",", " ") }} ₸
+        </div>
+
+        <form onsubmit="addConfiguredTrip(event)">
+          <div class="form-group">
+            <label for="trip-date">Дата начала поездки</label>
+            <input type="date" id="trip-date" required>
+          </div>
+          <div class="form-group">
+            <label for="trip-travelers">Количество путешественников</label>
+            <input type="number" id="trip-travelers" min="1" max="{{ destination.available_slots or 1 }}" value="2" oninput="recalcDetailPrice()">
+          </div>
+          <div class="form-group">
+            <label for="trip-notes">Примечания к заказу (необязательно)</label>
+            <textarea id="trip-notes" class="review-textarea" rows="2" style="min-height: 70px;" oninput="autoResizeTextarea(this)" placeholder="Особые пожелания по трансферу или размещению"></textarea>
+          </div>
+
+          <div style="background:var(--primary-soft); padding:14px 16px; border-radius:8px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:600; font-size:0.92rem;">Итоговая сумма:</span>
+            <strong id="total-detail-price" style="font-size:1.25rem; color:var(--primary);"></strong>
+          </div>
+
+          <button type="submit" class="btn btn-accent" style="width:100%; padding:12px;">
+            Добавить в план поездки
+          </button>
+        </form>
+
+        <button class="btn btn-outline" style="width:100%; margin-top:10px;" onclick="toggleFavoriteCard({{ destination.id }}, null)">
+          Сохранить в избранное
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const DEST_ID = {{ destination.id }};
+const UNIT_PRICE = {{ destination.price }};
+
+const STAR_CAPTIONS = {
+  1: "1 из 5 — Плохо",
+  2: "2 из 5 — Ниже ожиданий",
+  3: "3 из 5 — Удовлетворительно",
+  4: "4 из 5 — Хорошо",
+  5: "5 из 5 — Отлично"
+};
+
+let currentStarRating = 5;
+let loadedReviewsCache = [];
+let editingReviewId = null;
+let editStarRatingValue = 5;
+
+function paintStars(value) {
+  document.querySelectorAll("#star-rating-picker .star-pick-btn").forEach(btn => {
+    const v = parseInt(btn.getAttribute("data-value"), 10);
+    btn.classList.toggle("active", v <= value);
+  });
+  const cap = document.getElementById("star-rating-caption");
+  if (cap) cap.textContent = STAR_CAPTIONS[value] || "";
+}
+
+function selectStarRating(value) {
+  currentStarRating = value;
+  document.getElementById("review-rating").value = value;
+  paintStars(value);
+}
+
+function previewStarRating(value) {
+  paintStars(value);
+}
+
+function resetStarPreview() {
+  paintStars(currentStarRating);
+}
+
+function autoResizeTextarea(el) {
+  if (!el) return;
+  el.style.height = "auto";
+  el.style.height = Math.max(116, el.scrollHeight) + "px";
+  const counter = document.getElementById("review-char-count");
+  if (counter && el.id === "review-comment") {
+    counter.textContent = `${el.value.length} / 1000`;
+  }
+}
+
+function recalcDetailPrice() {
+  const count = parseInt(document.getElementById("trip-travelers").value || "1", 10);
+  document.getElementById("total-detail-price").textContent = formatPrice(UNIT_PRICE * Math.max(1, count));
+}
+
+async function addConfiguredTrip(e) {
+  e.preventDefault();
+  if (!getToken()) {
+    showToast("Войдите в аккаунт для планирования поездки", "error");
+    setTimeout(() => { window.location.href = "/login"; }, 800);
+    return;
+  }
+  const payload = {
+    destination_id: DEST_ID,
+    travelers_count: parseInt(document.getElementById("trip-travelers").value, 10),
+    start_date: document.getElementById("trip-date").value,
+    notes: document.getElementById("trip-notes").value.trim() || null
+  };
+  try {
+    await apiFetch("/api/cart/items", { method: "POST", body: JSON.stringify(payload) });
+    showToast("Направление добавлено в план поездки", "success");
+    updateNavbarState();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function startEditReview(reviewId) {
+  const rev = loadedReviewsCache.find(x => x.id === reviewId);
+  if (!rev) return;
+  editingReviewId = reviewId;
+  editStarRatingValue = rev.rating;
+  renderReviewsList();
+  const ta = document.getElementById(`edit-review-text-${reviewId}`);
+  if (ta) autoResizeTextarea(ta);
+}
+
+function cancelEditReview() {
+  editingReviewId = null;
+  renderReviewsList();
+}
+
+function setEditStarRating(reviewId, val) {
+  editStarRatingValue = val;
+  document.querySelectorAll(`#edit-stars-${reviewId} .star-pick-btn`).forEach(btn => {
+    const v = parseInt(btn.getAttribute("data-value"), 10);
+    btn.classList.toggle("active", v <= val);
+  });
+  const cap = document.getElementById(`edit-star-cap-${reviewId}`);
+  if (cap) cap.textContent = STAR_CAPTIONS[val] || "";
+}
+
+async function saveEditedReview(e, reviewId) {
+  e.preventDefault();
+  const ta = document.getElementById(`edit-review-text-${reviewId}`);
+  if (!ta) return;
+  try {
+    await apiFetch(`/api/social/reviews/${reviewId}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        rating: editStarRatingValue,
+        comment: ta.value
+      })
+    });
+    editingReviewId = null;
+    showToast("Изменения в отзыве сохранены", "success");
+    await loadReviews();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function removeOwnReview(reviewId) {
+  try {
+    await apiFetch(`/api/social/reviews/${reviewId}`, { method: "DELETE" });
+    showToast("Отзыв удалён", "info");
+    await loadReviews();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+function renderReviewsList() {
+  const container = document.getElementById("reviews-list");
+  const currentUser = getStoredUser();
+
+  if (loadedReviewsCache.length === 0) {
+    container.innerHTML = `<p style="color:var(--text-muted);">Отзывов по данному направлению пока нет. Вы можете оставить первый отзыв.</p>`;
+    return;
+  }
+
+  container.innerHTML = loadedReviewsCache.map(r => {
+    const isOwner = currentUser && currentUser.id === r.user_id;
+    const isEditing = editingReviewId === r.id;
+
+    if (isEditing) {
+      let starsHtml = "";
+      for (let i = 1; i <= 5; i++) {
+        starsHtml += `<button type="button" class="star-pick-btn ${i <= editStarRatingValue ? 'active' : ''}" data-value="${i}" onclick="setEditStarRating(${r.id}, ${i})">${SVG_ICONS.starPick}</button>`;
+      }
+      return `
+        <div style="border: 1.5px solid var(--primary); background: var(--primary-soft); border-radius: 10px; padding: 18px; margin-bottom: 14px;">
+          <form onsubmit="saveEditedReview(event, ${r.id})">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+              <strong style="color:var(--ink);">Редактирование вашего отзыва</strong>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div class="star-rating-picker" id="edit-stars-${r.id}">${starsHtml}</div>
+                <span id="edit-star-cap-${r.id}" style="font-size:0.84rem; font-weight:600; color:var(--ink);">${STAR_CAPTIONS[editStarRatingValue]}</span>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 12px;">
+              <textarea id="edit-review-text-${r.id}" class="review-textarea" rows="3" maxlength="1000" required oninput="autoResizeTextarea(this)">${escapeHtml(r.comment)}</textarea>
+            </div>
+            <div style="display:flex; gap:8px; justify-content:flex-end;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="cancelEditReview()">Отмена</button>
+              <button type="submit" class="btn btn-primary btn-sm">Сохранить изменения</button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    return `
+      <div style="border-bottom:1px solid var(--border); padding:16px 0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            ${renderUserAvatar(r.user_name, r.user_avatar, 38)}
+            <div>
+              <strong style="color:var(--ink); display:block; line-height:1.25;">${escapeHtml(r.user_name)}</strong>
+              ${isOwner ? `<span style="font-size:0.75rem; color:var(--primary); font-weight:600;">Ваш отзыв</span>` : ''}
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            ${renderStars(r.rating)}
+            ${isOwner ? `
+              <button type="button" class="btn btn-outline btn-sm" onclick="startEditReview(${r.id})">Редактировать</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="removeOwnReview(${r.id})">Удалить</button>
+            ` : ''}
+          </div>
+        </div>
+        <p class="review-comment-text" style="color:var(--text); line-height:1.6;">${escapeHtml(r.comment)}</p>
+        <div style="font-size:0.78rem; color:var(--text-muted); margin-top:6px;">
+          Опубликовано: ${new Date(r.created_at).toLocaleDateString("ru-RU")}
+          ${r.updated_at ? ` • изменено ${new Date(r.updated_at).toLocaleDateString("ru-RU")}` : ''}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+async function loadReviews() {
+  const container = document.getElementById("reviews-list");
+  try {
+    loadedReviewsCache = await apiFetch(`/api/social/destinations/${DEST_ID}/reviews`);
+    renderReviewsList();
+  } catch (err) {
+    container.innerHTML = `<p style="color:var(--danger);">${err.message}</p>`;
+  }
+}
+
+async function submitReview(e) {
+  e.preventDefault();
+  if (!getToken()) {
+    showToast("Войдите в систему, чтобы оставить отзыв", "error");
+    return;
+  }
+  const rating = parseInt(document.getElementById("review-rating").value, 10);
+  const commentEl = document.getElementById("review-comment");
+  const comment = commentEl.value;
+  try {
+    await apiFetch(`/api/social/destinations/${DEST_ID}/reviews`, {
+      method: "POST",
+      body: JSON.stringify({ rating, comment })
+    });
+    commentEl.value = "";
+    commentEl.style.height = "116px";
+    const counter = document.getElementById("review-char-count");
+    if (counter) counter.textContent = "0 / 1000";
+    selectStarRating(5);
+    showToast("Ваш отзыв опубликован", "success");
+    await loadReviews();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const seasonEl = document.getElementById("detail-season-label");
+  const diffEl = document.getElementById("detail-diff-label");
+  if (seasonEl && SEASON_LABELS[seasonEl.textContent.trim()]) {
+    seasonEl.textContent = SEASON_LABELS[seasonEl.textContent.trim()];
+  }
+  if (diffEl && DIFFICULTY_LABELS[diffEl.textContent.trim()]) {
+    diffEl.textContent = DIFFICULTY_LABELS[diffEl.textContent.trim()];
+  }
+
+  const dt = new Date();
+  dt.setDate(dt.getDate() + 14);
+  document.getElementById("trip-date").value = dt.toISOString().split("T")[0];
+  recalcDetailPrice();
+  loadReviews();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- HERO С ПЛАВНО ПЕРЕКЛЮЧАЮЩИМИСЯ ИЗОБРАЖЕНИЯМИ -->
+<section class="hero-slider" id="hero-slider">
+  <div class="hero-slides">
+    <div class="hero-slide active" data-caption="Бурабай, Казахстан — Природные заповедники и озёрные маршруты" style="background-image: url('/static/images/Burabay.jpg');"></div>
+    <div class="hero-slide" data-caption="Алтай, Катон-Карагай — Высокогорный треккинг к подножию Белухи" style="background-image: url('/static/images/Алтай.jpg');"></div>
+    <div class="hero-slide" data-caption="Каппадокия, Турция — Утренние панорамы и архитектурные долины" style="background-image: url('/static/images/Kapadokya.jpg');"></div>
+    <div class="hero-slide" data-caption="Церматт, Швейцария — Альпийские маршруты и ледниковые экспрессы" style="background-image: url('/static/images/Zermatt2.jpg');"></div>
+  </div>
+  <div class="hero-overlay"></div>
+
+  <div class="container hero-content-wrap">
+    <span class="hero-eyebrow">Платформа проектирования путешествий</span>
+    <h1 class="hero-title">Продуманные маршруты по Казахстану и всему миру</h1>
+    <p class="hero-subtitle">
+      Сравнивайте направления по сезону, длительности и бюджету, объединяйте несколько локаций в единый план поездки и оформляйте бронирование с прозрачной стоимостью.
+    </p>
+    <div class="hero-cta-row">
+      <a href="/catalog" class="btn btn-accent">Перейти в каталог туров</a>
+      <a href="/planner" class="btn btn-ghost-light">Планировщик маршрута</a>
+      <a href="/about" class="btn btn-ghost-light">О платформе</a>
+    </div>
+
+    <div class="hero-bottom-bar">
+      <div class="hero-slide-caption" id="hero-caption">Бурабай, Казахстан — Природные заповедники и озёрные маршруты</div>
+      <div class="hero-dots" id="hero-dots">
+        <button class="hero-dot active" onclick="goHeroSlide(0)" aria-label="Слайд 1"></button>
+        <button class="hero-dot" onclick="goHeroSlide(1)" aria-label="Слайд 2"></button>
+        <button class="hero-dot" onclick="goHeroSlide(2)" aria-label="Слайд 3"></button>
+        <button class="hero-dot" onclick="goHeroSlide(3)" aria-label="Слайд 4"></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <!-- ИНФОРМАЦИОННЫЙ БЛОК О СЕРВИСЕ -->
+  <section class="section-block">
+    <div class="section-header">
+      <div>
+        <span class="section-eyebrow">Стандарты сервиса</span>
+        <h2 class="section-title">Почему путешественники выбирают SkyPath</h2>
+      </div>
+      <a href="/about" class="btn btn-outline btn-sm">Подробнее о компании</a>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+        </div>
+        <h3>Единый конструктор маршрута</h3>
+        <p>Объединяйте несколько направлений в одну поездку, настраивайте даты вылета и состав группы с автоматическим расчётом бюджета.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h3>Проверенные локации и отели</h3>
+        <p>Каждое направление проходит аудит безопасности, качества размещения и соответствия заявленной программе по дням.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <h3>Актуальная квота мест</h3>
+        <p>Система отслеживает доступные места в реальном времени и мгновенно резервирует их при подтверждении заказа.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <h3>Персональное сопровождение</h3>
+        <p>Индивидуальный подбор программы под ваши даты и корпоративные требования с поддержкой на всех этапах путешествия.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ПОПУЛЯРНЫЕ НАПРАВЛЕНИЯ И ПЕРЕХОД В ПОЛНЫЙ КАТАЛОГ -->
+  <section class="section-block">
+    <div class="section-header">
+      <div>
+        <span class="section-eyebrow">Рекомендованные маршруты</span>
+        <h2 class="section-title">Популярные направления</h2>
+      </div>
+      <a href="/catalog" class="btn btn-primary btn-sm">Все туры в каталоге</a>
+    </div>
+
+    <!-- Быстрый переход по категориям в каталог -->
+    <div class="category-bar-desktop" style="margin-bottom: 24px;">
+      {% for cat in categories %}
+      <a href="/catalog?category_id={{ cat.id }}" class="cat-chip">{{ cat.name }}</a>
+      {% endfor %}
+    </div>
+
+    <div class="destinations-grid">
+      {% for d in featured %}
+      <article class="card dest-card">
+        <div class="dest-img-wrap">
+          <a href="/destinations/{{ d.id }}">
+            <img src="{{ d.image_url or '/static/images/dest_borovoe.svg' }}" alt="{{ d.title }}">
+          </a>
+          <div class="dest-badges">
+            <span class="badge badge-featured">Рекомендуем</span>
+            {% if d.category %}<span class="badge">{{ d.category.name }}</span>{% endif %}
+          </div>
+          <button class="fav-btn" onclick="toggleFavoriteCard({{ d.id }}, this)" title="Сохранить в избранное">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </button>
+        </div>
+        <div class="card-body" style="display:flex; flex-direction:column; flex:1;">
+          <div class="dest-meta">
+            <span>{{ d.country }}, {{ d.city }}</span>
+            <span style="display:inline-flex; align-items:center; gap:4px; color:var(--ink); font-weight:700;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="#D97706" stroke="#D97706" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              {{ "%.1f"|format(d.rating) }}
+            </span>
+          </div>
+          <a href="/destinations/{{ d.id }}" class="dest-title">{{ d.title }}</a>
+          <p class="dest-desc">{{ d.description }}</p>
+          <div class="dest-tags">
+            <span class="tag">{{ d.duration_days }} дн.</span>
+            <span class="tag">Мест: {{ d.available_slots }}</span>
+          </div>
+          <div class="dest-footer">
+            <div class="price-block">
+              <div class="price-val">{{ "{:,.0f}".format(d.price).replace(",", " ") }} ₸</div>
+              <div class="price-sub">на 1 туриста</div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <a href="/destinations/{{ d.id }}" class="btn btn-outline btn-sm">Обзор</a>
+              <button class="btn btn-accent btn-sm" onclick='quickAddToPlan({{ d.id }}, {{ d.price }}, {{ d.title | tojson }})'>В план</button>
+            </div>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    <div style="text-align: center; margin-top: 8px;">
+      <a href="/catalog" class="btn btn-primary" style="padding: 12px 28px;">Смотреть все направления в каталоге</a>
+    </div>
+  </section>
+
+  <!-- ПОЛОЖИТЕЛЬНЫЕ ОТЗЫВЫ ПОЛЬЗОВАТЕЛЕЙ НА ГЛАВНОЙ СТРАНИЦЕ -->
+  <section class="section-block">
+    <div class="section-header">
+      <div>
+        <span class="section-eyebrow">Опыт клиентов</span>
+        <h2 class="section-title">Отзывы путешественников</h2>
+      </div>
+      <span style="font-size:0.88rem; color:var(--text-muted);">Средняя оценка маршрутов — 4.9 из 5.0</span>
+    </div>
+
+    <div id="home-reviews-grid" class="reviews-grid"></div>
+  </section>
+
+  <!-- ФОРМА ИНДИВИДУАЛЬНОГО ПОДБОРА МАРШРУТА -->
+  <section class="card" style="margin-bottom: 56px;">
+    <div class="card-body" style="padding: 32px;">
+      <div class="split-grid" style="align-items: center;">
+        <div>
+          <span class="section-eyebrow">Персональный менеджер</span>
+          <h2 class="section-title" style="margin-bottom: 12px;">Индивидуальное проектирование тура</h2>
+          <p style="color:var(--text-muted); margin-bottom:16px;">
+            Если вам требуется нестандартная комбинация городов, корпоративный выезд или подбор отелей под конкретные даты — отправьте запрос, и специалист подготовит детализированную смету.
+          </p>
+          <p style="font-size:0.88rem; color:var(--text-muted);">
+            Для зарегистрированных пользователей при оформлении маршрута доступны промокоды <strong>TRAVEL2026</strong> и <strong>WELCOME15</strong>.
+          </p>
+        </div>
+        <form id="feedback-form" action="/api/feedback" method="post" onsubmit="submitFeedbackForm(event)">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+            <div class="form-group">
+              <label>Ваше имя *</label>
+              <input type="text" name="name" required placeholder="Айгерим">
+            </div>
+            <div class="form-group">
+              <label>Телефон или Email *</label>
+              <input type="text" name="contact" required placeholder="+7 (700) 123-45-67">
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+            <div class="form-group">
+              <label>Предпочитаемый сезон</label>
+              <select name="preferred_season">
+                <option value="summer">Лето</option>
+                <option value="winter">Зима</option>
+                <option value="spring">Весна</option>
+                <option value="autumn">Осень</option>
+                <option value="all_year">Любой</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Ориентировочный бюджет</label>
+              <input type="text" name="budget" value="250 000 – 500 000 ₸">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Пожелания к маршруту *</label>
+            <textarea name="wishes" rows="3" class="review-textarea" required placeholder="Укажите желаемые направления, длительность и количество человек"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Отправить заявку</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let heroIndex = 0;
+let heroTimer = null;
+
+function goHeroSlide(idx) {
+  const slides = document.querySelectorAll(".hero-slide");
+  const dots = document.querySelectorAll(".hero-dot");
+  const captionEl = document.getElementById("hero-caption");
+  if (!slides.length) return;
+
+  heroIndex = (idx + slides.length) % slides.length;
+  slides.forEach((s, i) => s.classList.toggle("active", i === heroIndex));
+  dots.forEach((d, i) => d.classList.toggle("active", i === heroIndex));
+  if (captionEl) {
+    captionEl.textContent = slides[heroIndex].getAttribute("data-caption") || "";
+  }
+}
+
+function startHeroAutoplay() {
+  clearInterval(heroTimer);
+  heroTimer = setInterval(() => goHeroSlide(heroIndex + 1), 5000);
+}
+
+async function loadHomeReviews() {
+  const grid = document.getElementById("home-reviews-grid");
+  if (!grid) return;
+  try {
+    const reviews = await apiFetch("/api/social/reviews/recent?limit=4");
+    if (!reviews.length) {
+      grid.innerHTML = `<p style="color:var(--text-muted);">Отзывы путешественников скоро появятся.</p>`;
+      return;
+    }
+    grid.innerHTML = reviews.map(r => `
+      <div class="review-card">
+        <div>
+          <div class="review-stars">${renderStars(r.rating)}</div>
+          <p class="review-quote review-comment-text">«${r.comment}»</p>
+        </div>
+        <div class="review-author-row">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+            ${renderUserAvatar(r.user_name, r.user_avatar, 36)}
+            <div style="min-width:0;">
+              <div style="font-weight:700; font-size:0.9rem; color:var(--ink);">${r.user_name}</div>
+              ${r.destination_title ? `<a href="/destinations/${r.destination_id}" style="font-size:0.8rem; color:var(--primary); font-weight:600;">${r.destination_title}</a>` : ''}
+            </div>
+          </div>
+          <span style="font-size:0.78rem; color:var(--text-muted); flex-shrink:0;">${new Date(r.created_at).toLocaleDateString("ru-RU")}</span>
+        </div>
+      </div>
+    `).join("");
+  } catch (err) {
+    grid.innerHTML = "";
+  }
+}
+
+async function submitFeedbackForm(e) {
+  e.preventDefault();
+  const form = e.target;
+  const formData = new URLSearchParams(new FormData(form));
+  try {
+    const resp = await fetch("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: formData
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || "Ошибка отправки формы");
+    showToast(data.message, "success");
+    form.reset();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  startHeroAutoplay();
+  loadHomeReviews();
+});
+</script>
+{% endblock %}

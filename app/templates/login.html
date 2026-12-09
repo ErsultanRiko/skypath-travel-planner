@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Авторизация — SkyPath{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 52px 20px; max-width: 480px;">
+  <div class="card">
+    <div class="card-body" style="padding: 32px;">
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-btn-login" onclick="showAuthTab('login')">Вход в аккаунт</button>
+        <button class="tab-btn" id="tab-btn-reg" onclick="showAuthTab('register')">Регистрация</button>
+      </div>
+
+      <!-- Форма входа -->
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label for="login-email">Электронная почта</label>
+          <input type="email" id="login-email" required placeholder="tourist@skypath.kz">
+        </div>
+        <div class="form-group">
+          <label for="login-password">Пароль</label>
+          <input type="password" id="login-password" required placeholder="Введите пароль">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; padding:12px;">Войти</button>
+
+        
+      </form>
+
+      <!-- Форма регистрации -->
+      <form id="register-form" style="display:none;" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label for="reg-name">Имя и фамилия</label>
+          <input type="text" id="reg-name" required minlength="2" placeholder="Айгерим Садвакасова">
+        </div>
+        <div class="form-group">
+          <label for="reg-email">Электронная почта</label>
+          <input type="email" id="reg-email" required placeholder="name@example.kz">
+        </div>
+        <div class="form-group">
+          <label for="reg-password">Пароль (не менее 6 символов)</label>
+          <input type="password" id="reg-password" required minlength="6" placeholder="Придумайте пароль">
+        </div>
+        <button type="submit" class="btn btn-accent" style="width:100%; padding:12px;">Зарегистрироваться</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showAuthTab(mode) {
+  document.getElementById("login-form").style.display = mode === "login" ? "block" : "none";
+  document.getElementById("register-form").style.display = mode === "register" ? "block" : "none";
+  document.getElementById("tab-btn-login").classList.toggle("active", mode === "login");
+  document.getElementById("tab-btn-reg").classList.toggle("active", mode === "register");
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById("login-email").value;
+  const password = document.getElementById("login-password").value;
+  await demoLogin(email, password);
+}
+
+async function demoLogin(email, password) {
+  try {
+    const res = await apiFetch("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password })
+    });
+    setAuth(res.access_token, res.user);
+    showToast(`Добро пожаловать, ${res.user.full_name}`, "success");
+    setTimeout(() => {
+      window.location.href = res.user.role === "admin" ? "/admin" : "/";
+    }, 600);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function handleRegister(e) {
+  e.preventDefault();
+  const payload = {
+    full_name: document.getElementById("reg-name").value,
+    email: document.getElementById("reg-email").value,
+    password: document.getElementById("reg-password").value
+  };
+  try {
+    const res = await apiFetch("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+    setAuth(res.access_token, res.user);
+    showToast("Регистрация успешно завершена", "success");
+    setTimeout(() => { window.location.href = "/"; }, 600);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+</script>
+{% endblock %}

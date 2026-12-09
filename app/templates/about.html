@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}О компании — SkyPath Travel Platform{% endblock %}
+
+{% block content %}
+<section style="background: var(--primary-dark); color: #FFFFFF; padding: 56px 0; margin-bottom: 44px;">
+  <div class="container">
+    <span class="hero-eyebrow">О компании SkyPath</span>
+    <h1 style="font-size: 2.3rem; font-weight: 800; max-width: 760px; margin-bottom: 14px; line-height: 1.2;">
+      Современный подход к планированию индивидуальных и корпоративных путешествий
+    </h1>
+    <p style="color: #CBD5E1; max-width: 680px; font-size: 1.05rem;">
+      SkyPath объединяет экспертную кураторскую подборку туристических направлений с цифровым конструктором маршрутов, позволяя планировать сложные поездки за несколько минут.
+    </p>
+  </div>
+</section>
+
+<div class="container" style="padding-bottom: 56px;">
+  <!-- Ключевые показатели -->
+  <div class="features-grid" style="margin-bottom: 48px;">
+    <div class="feature-card">
+      <div style="font-size: 1.85rem; font-weight: 800; color: var(--primary); margin-bottom: 6px;">12+</div>
+      <h3>Авторских направлений</h3>
+      <p>Тщательно проработанные маршруты по Казахстану, Центральной Азии, Европе и островным курортам.</p>
+    </div>
+    <div class="feature-card">
+      <div style="font-size: 1.85rem; font-weight: 800; color: var(--primary); margin-bottom: 6px;">98%</div>
+      <h3>Положительных оценок</h3>
+      <p>Высокий индекс удовлетворённости туристов благодаря строгому отбору принимающих партнёров и отелей.</p>
+    </div>
+    <div class="feature-card">
+      <div style="font-size: 1.85rem; font-weight: 800; color: var(--primary); margin-bottom: 6px;">24/7</div>
+      <h3>Координация в пути</h3>
+      <p>Оперативная поддержка на всём протяжении маршрута — от трансфера в аэропорту до завершения программы.</p>
+    </div>
+    <div class="feature-card">
+      <div style="font-size: 1.85rem; font-weight: 800; color: var(--primary); margin-bottom: 6px;">100%</div>
+      <h3>Прозрачная смета</h3>
+      <p>Фиксированная стоимость без скрытых комиссий, с поддержкой персональных и корпоративных промокодов.</p>
+    </div>
+  </div>
+
+  <!-- Описание миссии и принципов работы -->
+  <div class="split-grid" style="margin-bottom: 48px;">
+    <div class="card">
+      <div class="card-body" style="padding: 32px;">
+        <span class="section-eyebrow">Наша философия</span>
+        <h2 class="section-title" style="margin-bottom: 16px;">Как мы создаём маршруты</h2>
+        <p style="margin-bottom: 14px; color: var(--text);">
+          Традиционный поиск туров заставляет путешественников тратить десятки часов на сопоставление разрозненных билетов, отелей и экскурсионных программ. Мы создали платформу SkyPath, чтобы превратить планирование поездки в понятный и управляемый процесс.
+        </p>
+        <p style="margin-bottom: 14px; color: var(--text);">
+          Каждый маршрут в нашем каталоге структурирован по дням, содержит прозрачный перечень включённых услуг, оценку физической нагрузки и рекомендации по сезонности. Вы можете добавить несколько направлений в единый план поездки, скорректировать даты и оформить бронирование в одном окне.
+        </p>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px;">
+          <a href="/" class="btn btn-primary">Смотреть каталог направлений</a>
+          <a href="/planner" class="btn btn-outline">Перейти в планировщик</a>
+          <a href="/profile?tab=support" class="btn btn-outline">Связаться со службой поддержки</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body" style="padding: 32px;">
+        <span class="section-eyebrow">Контакты и офисы</span>
+        <h2 class="section-title" style="margin-bottom: 16px;">Связь с командой</h2>
+
+        <div style="margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border);">
+          <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Центральный офис</div>
+          <div style="font-weight: 700; color: var(--ink); margin-top: 4px;">Республика Казахстан, г. Кокшетау / г. Астана</div>
+          <div style="font-size: 0.9rem; color: var(--text-muted);">Пн – Пт: 09:00 – 19:00, Сб: 10:00 – 16:00</div>
+        </div>
+
+        <div style="margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border);">
+          <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Клиентская служба</div>
+          <div style="font-weight: 700; color: var(--ink); margin-top: 4px;">+7 (7172) 55-04-20</div>
+          <div style="font-size: 0.9rem; color: var(--primary);">concierge@skypath.kz</div>
+        </div>
+
+        <div>
+          <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Корпоративным клиентам</div>
+          <div style="font-size: 0.9rem; color: var(--text-muted); margin-top: 4px;">
+            Организация деловых поездок, выездных стратсессий и групповых туров по индивидуальному договору.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

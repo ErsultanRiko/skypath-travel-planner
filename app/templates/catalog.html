@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+
+{% block title %}Каталог туристических направлений — SkyPath{% endblock %}
+
+{% block content %}
+<section class="catalog-header-banner">
+  <div class="container">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px;">
+      <div>
+        <span class="hero-eyebrow">Все направления</span>
+        <h1 style="font-size: 2.15rem; font-weight: 800; line-height: 1.2; margin-bottom: 8px;">Каталог туристических маршрутов</h1>
+        <p style="color: #CBD5E1; max-width: 640px; font-size: 0.98rem;">
+          Используйте фильтрацию по категориям, сезону, продолжительности и стоимости, чтобы подобрать оптимальную программу поездки.
+        </p>
+      </div>
+      <div style="display:flex; gap:18px; background:rgba(255,255,255,0.08); padding:14px 20px; border-radius:10px; border:1px solid rgba(255,255,255,0.14);">
+        <div>
+          <div style="font-size:1.35rem; font-weight:800; color:#FFFFFF;">{{ total_destinations }}</div>
+          <div style="font-size:0.76rem; color:#CBD5E1; text-transform:uppercase; letter-spacing:0.06em;">Маршрутов</div>
+        </div>
+        <div style="width:1px; background:rgba(255,255,255,0.16);"></div>
+        <div>
+          <div style="font-size:1.35rem; font-weight:800; color:#FFFFFF;">{{ categories|length }}</div>
+          <div style="font-size:0.76rem; color:#CBD5E1; text-transform:uppercase; letter-spacing:0.06em;">Категорий</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container" style="padding-bottom: 56px;">
+  <!-- Категории: вкладки на десктопе и выпадающее меню на мобильных экранах -->
+  <div class="category-controls">
+    <div class="category-bar-desktop" id="category-chips">
+      <button class="cat-chip active" data-cat="" onclick="selectCategory('', this)">Все направления</button>
+      {% for cat in categories %}
+      <button class="cat-chip" data-cat="{{ cat.id }}" onclick="selectCategory('{{ cat.id }}', this)">
+        {{ cat.name }}
+      </button>
+      {% endfor %}
+    </div>
+
+    <div class="category-select-mobile">
+      <label for="mobile-category-select" style="display:block; margin-bottom:6px;">Категория направления</label>
+      <select id="mobile-category-select" onchange="selectCategoryMobile(this.value)">
+        <option value="">Все направления</option>
+        {% for cat in categories %}
+        <option value="{{ cat.id }}">{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <!-- Расширенная панель поиска и фильтрации каталога -->
+  <div class="filters-panel">
+    <div class="catalog-filters-grid">
+      <div class="form-group">
+        <label for="filter-q">Поиск по стране, городу или названию</label>
+        <input type="text" id="filter-q" placeholder="Страна, город или ключевое слово" oninput="debouncedLoad()">
+      </div>
+      <div class="form-group">
+        <label for="filter-season">Сезон поездки</label>
+        <select id="filter-season" onchange="loadDestinations(1)">
+          <option value="">Любой сезон</option>
+          <option value="summer">Лето</option>
+          <option value="winter">Зима</option>
+          <option value="spring">Весна</option>
+          <option value="autumn">Осень</option>
+          <option value="all_year">Круглый год</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="filter-difficulty">Формат активности</label>
+        <select id="filter-difficulty" onchange="loadDestinations(1)">
+          <option value="">Любой формат</option>
+          <option value="easy">Комфорт</option>
+          <option value="moderate">Умеренный</option>
+          <option value="active">Активный</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="filter-max-days">Длительность до (дн.)</label>
+        <input type="number" id="filter-max-days" min="1" max="60" placeholder="Например: 7" onchange="loadDestinations(1)">
+      </div>
+      <div class="form-group">
+        <label for="filter-min-price">Цена от (₸)</label>
+        <input type="number" id="filter-min-price" min="0" step="10000" placeholder="50 000" onchange="loadDestinations(1)">
+      </div>
+      <div class="form-group">
+        <label for="filter-max-price">Цена до (₸)</label>
+        <input type="number" id="filter-max-price" min="0" step="10000" placeholder="1 000 000" onchange="loadDestinations(1)">
+      </div>
+      <div class="form-group">
+        <label for="filter-sort">Сортировка</label>
+        <select id="filter-sort" onchange="loadDestinations(1)">
+          <option value="featured">Рекомендуемые</option>
+          <option value="price_asc">По возрастанию цены</option>
+          <option value="price_desc">По убыванию цены</option>
+          <option value="rating">По рейтингу</option>
+          <option value="duration">По длительности</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+      <span id="catalog-count-label" style="font-size:0.88rem; color:var(--text-muted); font-weight:600;">Загрузка каталога...</span>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <label for="filter-size" style="margin:0; font-size:0.82rem;">Показывать по:</label>
+        <select id="filter-size" onchange="loadDestinations(1)" style="width:auto; padding:6px 10px; font-size:0.84rem;">
+          <option value="6" selected>6 туров</option>
+          <option value="9">9 туров</option>
+          <option value="12">12 туров</option>
+        </select>
+        <button class="btn btn-outline btn-sm" onclick="resetFilters()">Сбросить фильтры</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Сетка карточек направлений -->
+  <div id="destinations-grid" class="destinations-grid"></div>
+
+  <!-- Пагинация -->
+  <div id="pagination-bar" class="pagination"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let selectedCategory = "";
+let favoriteIds = new Set();
+let debounceTimer = null;
+
+function debouncedLoad() {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => loadDestinations(1), 300);
+}
+
+function selectCategory(catId, btn) {
+  selectedCategory = catId;
+  document.querySelectorAll(".cat-chip").forEach(el => el.classList.remove("active"));
+  if (btn) {
+    btn.classList.add("active");
+  } else {
+    document.querySelectorAll(".cat-chip").forEach(el => {
+      el.classList.toggle("active", el.getAttribute("data-cat") === catId);
+    });
+  }
+  const mobileSel = document.getElementById("mobile-category-select");
+  if (mobileSel) mobileSel.value = catId;
+  loadDestinations(1);
+}
+
+function selectCategoryMobile(catId) {
+  selectCategory(catId, null);
+}
+
+function resetFilters() {
+  selectedCategory = "";
+  document.querySelectorAll(".cat-chip").forEach((el, idx) => el.classList.toggle("active", idx === 0));
+  const mobileSel = document.getElementById("mobile-category-select");
+  if (mobileSel) mobileSel.value = "";
+  document.getElementById("filter-q").value = "";
+  document.getElementById("filter-season").value = "";
+  document.getElementById("filter-difficulty").value = "";
+  document.getElementById("filter-max-days").value = "";
+  document.getElementById("filter-min-price").value = "";
+  document.getElementById("filter-max-price").value = "";
+  document.getElementById("filter-sort").value = "featured";
+  document.getElementById("filter-size").value = "6";
+  window.history.replaceState({}, "", "/catalog");
+  loadDestinations(1);
+}
+
+async function loadFavoritesSet() {
+  if (!getToken()) return;
+  try {
+    const favs = await apiFetch("/api/social/favorites");
+    favoriteIds = new Set(favs.map(d => d.id));
+  } catch {}
+}
+
+async function loadDestinations(page = 1) {
+  const size = parseInt(document.getElementById("filter-size").value || "6", 10);
+  const params = new URLSearchParams({ page, size });
+  const q = document.getElementById("filter-q").value.trim();
+  const season = document.getElementById("filter-season").value;
+  const difficulty = document.getElementById("filter-difficulty").value;
+  const maxDays = document.getElementById("filter-max-days").value;
+  const minPrice = document.getElementById("filter-min-price").value;
+  const maxPrice = document.getElementById("filter-max-price").value;
+  const sortBy = document.getElementById("filter-sort").value;
+
+  if (q) params.set("q", q);
+  if (selectedCategory) params.set("category_id", selectedCategory);
+  if (season) params.set("season", season);
+  if (difficulty) params.set("difficulty", difficulty);
+  if (maxDays) params.set("max_days", maxDays);
+  if (minPrice) params.set("min_price", minPrice);
+  if (maxPrice) params.set("max_price", maxPrice);
+  if (sortBy) params.set("sort_by", sortBy);
+
+  const grid = document.getElementById("destinations-grid");
+  const countLabel = document.getElementById("catalog-count-label");
+
+  try {
+    const data = await apiFetch(`/api/destinations/?${params.toString()}`);
+    countLabel.textContent = `Найдено маршрутов: ${data.total} (страница ${data.page} из ${data.pages})`;
+
+    if (data.items.length === 0) {
+      grid.innerHTML = `
+        <div class="card" style="grid-column: 1 / -1; padding: 48px; text-align: center;">
+          <h3>По заданным параметрам маршруты не найдены</h3>
+          <p style="color:var(--text-muted); margin: 8px 0 18px;">Измените условия фильтрации или отобразите весь каталог направлений.</p>
+          <button class="btn btn-primary" onclick="resetFilters()">Сбросить фильтры</button>
+        </div>
+      `;
+      document.getElementById("pagination-bar").innerHTML = "";
+      return;
+    }
+
+    grid.innerHTML = data.items.map(d => {
+      const isFav = favoriteIds.has(d.id);
+      const catName = d.category ? d.category.name : "";
+      return `
+        <article class="card dest-card">
+          <div class="dest-img-wrap">
+            <a href="/destinations/${d.id}">
+              <img src="${d.image_url || '/static/images/dest_borovoe.svg'}" alt="${d.title}">
+            </a>
+            <div class="dest-badges">
+              ${d.is_featured ? '<span class="badge badge-featured">Рекомендуем</span>' : ''}
+              ${catName ? `<span class="badge">${catName}</span>` : ''}
+            </div>
+            <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFavoriteCard(${d.id}, this)" title="Сохранить в избранное">
+              ${isFav ? SVG_ICONS.heartFilled : SVG_ICONS.heartOutline}
+            </button>
+          </div>
+          <div class="card-body" style="display:flex; flex-direction:column; flex:1;">
+            <div class="dest-meta">
+              <span>${d.country}, ${d.city}</span>
+              <span style="display:inline-flex; align-items:center; gap:4px; color:var(--ink); font-weight:700;">${SVG_ICONS.star} ${d.rating.toFixed(1)}</span>
+            </div>
+            <a href="/destinations/${d.id}" class="dest-title">${d.title}</a>
+            <p class="dest-desc">${d.description}</p>
+            <div class="dest-tags">
+              <span class="tag">${d.duration_days} дн.</span>
+              <span class="tag">${SEASON_LABELS[d.season] || d.season}</span>
+              <span class="tag">${DIFFICULTY_LABELS[d.difficulty] || d.difficulty}</span>
+              <span class="tag">Мест: ${d.available_slots}</span>
+            </div>
+            <div class="dest-footer">
+              <div class="price-block">
+                <div class="price-val">${formatPrice(d.price)}</div>
+                <div class="price-sub">на 1 туриста</div>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <a href="/destinations/${d.id}" class="btn btn-outline btn-sm">Обзор</a>
+                <button class="btn btn-accent btn-sm" onclick='quickAddToPlan(${d.id}, ${d.price}, ${JSON.stringify(d.title)})'>В план</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    renderPagination(data.page, data.pages);
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+function renderPagination(current, totalPages) {
+  const bar = document.getElementById("pagination-bar");
+  if (totalPages <= 1) {
+    bar.innerHTML = "";
+    return;
+  }
+  let html = `<button class="btn btn-outline btn-sm" ${current <= 1 ? 'disabled' : ''} onclick="loadDestinations(${current - 1})">Назад</button>`;
+  for (let p = 1; p <= totalPages; p++) {
+    html += `<button class="btn ${p === current ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="loadDestinations(${p})">${p}</button>`;
+  }
+  html += `<button class="btn btn-outline btn-sm" ${current >= totalPages ? 'disabled' : ''} onclick="loadDestinations(${current + 1})">Вперёд</button>`;
+  bar.innerHTML = html;
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialCat = urlParams.get("category_id");
+  const initialQ = urlParams.get("q");
+  if (initialQ) {
+    document.getElementById("filter-q").value = initialQ;
+  }
+  await loadFavoritesSet();
+  if (initialCat) {
+    selectCategory(initialCat, null);
+  } else {
+    await loadDestinations(1);
+  }
+});
+</script>
+{% endblock %}
