@@ -15,3 +15,15 @@
    ```bash
    git clone https://github.com/ErsultanRiko/skypath-travel-planner.git
    cd skypath-travel-planner
+
+2. Создание и активация виртуального окружения
+Windows (PowerShell):
+PowerShell
+   ```bash
+   python -m venv venv
+   .\venv\Scripts\Activate.ps1
+Windows (Cmd):
+Cmd
+   ```bash
+   python -m venv venv
+   venv\Scripts\activat.bat
