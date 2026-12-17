@@ -36,11 +36,11 @@ Linux / macOS:
    python3 -m venv venv
    source venv/bin/activate
    ```
-4. Установка зависимостей
+3. Установка зависимостей
    ```bash
    pip install -r requirements.txt
    ```
-5. Запуск веб-сервера
+4. Запуск веб-сервера
    ```bash
    uvicorn app.main:app --reload
    ```
